@@ -33,6 +33,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.leantv.ui.components.TvFocusable
 import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
@@ -56,7 +57,7 @@ fun HeroBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(198.dp)
+            .height(152.dp)
             .clip(RoundedCornerShape(26.dp))
             .border(
                 width = 1.dp,
@@ -91,7 +92,7 @@ fun HeroBanner(
                 .background(accent.copy(alpha = 0.07f)),
         )
 
-        Column(modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -100,26 +101,30 @@ fun HeroBanner(
                         .background(accent),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(text = "YOUR TV", style = LeanTvType.Eyebrow.copy(color = accent))
+                Text(
+                    text = "YOUR TV",
+                    style = LeanTvType.Eyebrow.copy(color = accent, fontSize = 11.sp),
+                    maxLines = 1,
+                )
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = greeting,
-                style = LeanTvType.Greeting,
+                style = LeanTvType.Greeting.copy(fontSize = 28.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = dateText,
-                style = LeanTvType.Date,
+                style = LeanTvType.Date.copy(fontSize = 13.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = tagline,
-                style = LeanTvType.Hero,
+                style = LeanTvType.Hero.copy(fontSize = 21.sp),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

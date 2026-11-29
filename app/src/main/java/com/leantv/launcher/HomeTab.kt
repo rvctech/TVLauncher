@@ -108,7 +108,7 @@ fun HomeTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(18.dp),
     ) {
         HeroBanner(
             greeting = greeting,
@@ -119,9 +119,9 @@ fun HomeTab(
             onRefresh = onRefreshWeather,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         QuickConnections()
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionHeader(text = "Your applications")
@@ -139,7 +139,7 @@ fun HomeTab(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         if (apps.isEmpty()) {
             Text(text = "No launchable apps found.", style = LeanTvType.Body)
@@ -159,10 +159,10 @@ fun HomeTab(
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         SectionHeader(text = "System overview")
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -183,7 +183,7 @@ fun HomeTab(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -227,7 +227,7 @@ private fun ConnectionChip(
     TvFocusable(
         onClick = onClick,
         shape = RoundedCornerShape(999.dp),
-        modifier = modifier.height(46.dp),
+        modifier = modifier.height(38.dp),
         containerColor = LeanTvColors.Surface.copy(alpha = 0.55f),
     ) {
         Row(
@@ -264,16 +264,16 @@ private fun OverviewCard(
         focusColor = accent,
         modifier = Modifier
             .fillMaxWidth()
-            .height(104.dp),
+            .height(86.dp),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {

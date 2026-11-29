@@ -72,7 +72,7 @@ fun MainScreen(
             NavigationRail(
                 currentTab = currentTab,
                 onTabChange = onTabChange,
-                modifier = Modifier.width(138.dp),
+                modifier = Modifier.width(176.dp),
             )
             Box(
                 modifier = Modifier
@@ -212,7 +212,7 @@ private fun NavigationRail(
                         imageVector = icon,
                         contentDescription = label,
                         tint = if (selected) accent else LeanTvColors.TextSecondary,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(

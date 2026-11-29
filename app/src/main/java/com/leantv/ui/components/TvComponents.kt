@@ -128,7 +128,7 @@ fun TvFocusable(
     var focused by remember { mutableStateOf(false) }
     val accent = focusColor ?: LocalLeanTvAccent.current
     val scale by animateFloatAsState(
-        targetValue = if (focused) 1.02f else 1f,
+        targetValue = if (focused) 1.04f else 1f,
         label = "focusScale",
     )
 
@@ -148,18 +148,15 @@ fun TvFocusable(
                 onFocus?.invoke(it.isFocused)
             }
             .shadow(
-                elevation = if (focused) 18.dp else 0.dp,
+                elevation = if (focused) 22.dp else 0.dp,
                 shape = shape,
                 ambientColor = accent,
                 spotColor = accent,
             )
+            // White focus ring: the accent itself is invisible on the blue-tinted TV UI.
             .border(
-                width = if (focused) 2.dp else 1.dp,
-                brush = if (focused) {
-                    Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.4f)))
-                } else {
-                    SolidColor(LeanTvColors.Border)
-                },
+                width = if (focused) 3.dp else 1.dp,
+                brush = SolidColor(if (focused) Color.White else LeanTvColors.Border),
                 shape = shape,
             )
             .background(

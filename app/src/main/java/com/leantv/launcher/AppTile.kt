@@ -58,13 +58,13 @@ fun AppTile(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .width(96.dp)
+            .width(112.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             },
     ) {
-        Box(modifier = Modifier.size(76.dp)) {
+        Box(modifier = Modifier.size(70.dp)) {
             TvFocusable(
                 onClick = onLaunch,
                 shape = RoundedCornerShape(20.dp),
@@ -112,11 +112,11 @@ fun AppTile(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = app.label,
             style = LeanTvType.TileLabel,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
