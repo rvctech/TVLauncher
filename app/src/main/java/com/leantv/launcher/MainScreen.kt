@@ -29,13 +29,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import android.view.KeyEvent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -67,11 +73,41 @@ fun MainScreen(
     val settingsState by settingsViewModel.ui.collectAsStateWithLifecycle()
     val weatherState by weatherViewModel.ui.collectAsStateWithLifecycle()
 
+    // The app row is far from the rail; Compose cannot always find a focusable
+    // to the left of the first tile. Fall back to the rail on DPAD_LEFT.
+    val railFocusRequesters = remember { MainTab.entries.associateWith { FocusRequester() } }
+    var railHasFocus by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+
     AmbientBackground {
-        Row(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { event ->
+                    if (event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN &&
+                        event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_LEFT &&
+                        !railHasFocus
+                    ) {
+                        val moved = focusManager.moveFocus(FocusDirection.Left)
+                        if (!moved) {
+                            try {
+                                railFocusRequesters[currentTab]?.requestFocus()
+                            } catch (e: Exception) {
+                                android.util.Log.w("LeanTV", "Could not focus rail", e)
+                            }
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                },
+        ) {
+            Row(modifier = Modifier.fillMaxSize()) {
             NavigationRail(
                 currentTab = currentTab,
                 onTabChange = onTabChange,
+                focusRequesters = railFocusRequesters,
+                onRailFocusChanged = { railHasFocus = it },
                 modifier = Modifier.width(176.dp),
             )
             Box(
@@ -117,6 +153,7 @@ fun MainScreen(
                     }
                 }
             }
+            }
         }
     }
 }
@@ -125,10 +162,11 @@ fun MainScreen(
 private fun NavigationRail(
     currentTab: MainTab,
     onTabChange: (MainTab) -> Unit,
+    focusRequesters: Map<MainTab, FocusRequester>,
+    onRailFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalLeanTvAccent.current
-    val focusRequesters = remember { MainTab.entries.associateWith { FocusRequester() } }
     // Only request focus once the node is attached to the window; requesting
     // it during composition fails silently and leaves the remote with no focus.
     val attached = remember { mutableStateMapOf<MainTab, Boolean>() }
@@ -192,6 +230,7 @@ private fun NavigationRail(
                 shape = RoundedCornerShape(16.dp),
                 containerColor = if (selected) accent.copy(alpha = 0.16f) else Color.Transparent,
                 focusedContainerColor = accent.copy(alpha = 0.26f),
+                onFocus = onRailFocusChanged,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp),
