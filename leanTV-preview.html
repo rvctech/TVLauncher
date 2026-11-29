@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LeanTV UI preview</title>
+<style>
+  :root {
+    --bg: #07080B;
+    --surface: #101218;
+    --border: rgba(255,255,255,.13);
+    --text: #F5F6F8;
+    --muted: #9BA2AE;
+    --accent: #B388FF;
+    --amber: #FFB266;
+    --blue: #5B9CF6;
+    --teal: #3DDC97;
+    --orange: #FFA266;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(circle at 4% 2%, rgba(91,156,246,.18), transparent 34%),
+      radial-gradient(circle at 98% 98%, rgba(179,136,255,.13), transparent 36%),
+      var(--bg);
+    color: var(--text);
+    font-family: "DejaVu Sans", "Roboto", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .screen { display: flex; width: 100%; height: 100%; }
+
+  /* Navigation rail */
+  .rail {
+    width: 190px; flex: none; padding: 28px 16px 24px;
+    background: linear-gradient(180deg, rgba(16,18,24,.94), rgba(7,8,11,.88));
+    display: flex; flex-direction: column;
+  }
+  .logo {
+    width: 66px; height: 66px; border-radius: 20px;
+    background: rgba(179,136,255,.16);
+    border: 1px solid rgba(179,136,255,.55);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 26px rgba(179,136,255,.16);
+  }
+  .logo svg { width: 32px; height: 32px; }
+  .brand { margin-top: 10px; font-size: 15px; color: var(--muted); letter-spacing: .4px; }
+  .nav { margin-top: 38px; display: flex; flex-direction: column; gap: 10px; }
+  .nav-item {
+    height: 76px; border-radius: 18px; display: flex; align-items: center;
+    padding: 0 15px; gap: 12px; border: 1px solid rgba(255,255,255,.05);
+    color: var(--muted);
+  }
+  .nav-item svg { width: 28px; height: 28px; flex: none; }
+  .nav-item span { font-size: 17px; font-weight: 500; }
+  .nav-item.selected {
+    background: rgba(179,136,255,.17);
+    border-color: rgba(179,136,255,.45);
+    color: var(--text);
+    box-shadow: 0 0 24px rgba(179,136,255,.14);
+  }
+  .nav-item.selected .bar { width: 3px; height: 30px; border-radius: 3px; background: var(--accent); flex: none; }
+  .nav-item:not(.selected) .bar { width: 3px; flex: none; }
+  .nav-item.selected svg { color: var(--accent); }
+  .version { margin-top: auto; font-size: 14px; color: var(--muted); }
+  .divider { width: 2px; flex: none; background: linear-gradient(180deg, transparent, rgba(255,255,255,.16), transparent); }
+
+  /* Main area */
+  .main { flex: 1; padding: 32px 38px 30px; display: flex; flex-direction: column; }
+
+  .hero {
+    height: 250px; border-radius: 34px; position: relative; overflow: hidden;
+    padding: 30px 36px;
+    border: 1px solid rgba(179,136,255,.34);
+    background: linear-gradient(115deg, rgba(179,136,255,.25), rgba(255,178,102,.08) 30%, rgba(16,18,24,.96) 56%, rgba(7,8,11,.98));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .hero .orb1 { position: absolute; width: 370px; height: 370px; border-radius: 50%; right: -30px; top: -100px; background: rgba(179,136,255,.10); }
+  .hero .orb2 { position: absolute; width: 220px; height: 220px; border-radius: 50%; right: 90px; bottom: -110px; background: rgba(179,136,255,.07); }
+  .hero .content { position: relative; z-index: 1; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 700; letter-spacing: 2.2px; color: var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .greeting { margin-top: 14px; font-size: 46px; font-weight: 700; letter-spacing: -.5px; }
+  .date { margin-top: 5px; font-size: 19px; color: var(--muted); }
+  .tagline { margin-top: 18px; font-size: 30px; font-weight: 600; }
+  .tagline .accent { color: var(--accent); }
+
+  .section { display: flex; align-items: center; gap: 16px; margin-top: 30px; }
+  .section h2 { margin: 0; font-size: 24px; font-weight: 600; white-space: nowrap; }
+  .rule { height: 1px; flex: 1; background: linear-gradient(90deg, rgba(255,255,255,.16), transparent); }
+  .pill { padding: 7px 15px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.03); font-size: 15px; color: var(--muted); white-space: nowrap; }
+
+  .apps { margin-top: 18px; display: flex; gap: 34px; }
+  .app { width: 130px; text-align: center; position: relative; }
+  .pod {
+    width: 98px; height: 98px; margin: 0 auto; border-radius: 26px; position: relative;
+    border: 1px solid var(--border);
+    background: linear-gradient(160deg, rgba(27,31,40,.85), rgba(7,8,11,.6));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pod svg { width: 52px; height: 52px; }
+  .app.focused .pod {
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 1px rgba(179,136,255,.25), 0 16px 38px rgba(179,136,255,.32);
+    background: linear-gradient(160deg, rgba(179,136,255,.20), rgba(7,8,11,.6));
+  }
+  .star { position: absolute; top: -6px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(7,8,11,.75); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+  .star svg { width: 16px; height: 16px; }
+  .app-label { margin-top: 12px; font-size: 17px; font-weight: 500; }
+
+  .grid { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; }
+  .card {
+    height: 132px; border-radius: 22px; padding: 20px 22px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: linear-gradient(160deg, rgba(27,31,40,.78), rgba(7,8,11,.62));
+    display: flex; align-items: center; gap: 18px;
+  }
+  .chip { width: 58px; height: 58px; border-radius: 17px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .chip svg { width: 30px; height: 30px; }
+  .card .text { flex: 1; }
+  .card h3 { margin: 0; font-size: 22px; font-weight: 600; }
+  .card p { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+  .arrow { font-size: 26px; color: var(--muted); }
+
+  .footer { margin-top: auto; display: flex; align-items: center; gap: 11px; font-size: 15px; color: var(--muted); }
+  .footer .dot { width: 6px; height: 6px; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <aside class="rail">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#B388FF" stroke-width="1.6" stroke-linejoin="round">
+        <rect x="2.5" y="4" width="19" height="13" rx="2.5"/>
+        <path d="M10 8l6 2.5-6 2.5z" fill="#B388FF" stroke="none"/>
+        <path d="M9 20h6"/>
+      </svg>
+    </div>
+    <div class="brand">LeanTV</div>
+    <nav class="nav">
+      <div class="nav-item selected"><span class="bar"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#B388FF" stroke-width="1.7"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Home</span>
+      </div>
+      <div class="nav-item"><span class="bar"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Apps</span>
+      </div>
+      <div class="nav-item"><span class="bar"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+        <span>System</span>
+      </div>
+      <div class="nav-item"><span class="bar"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+        <span>Settings</span>
+      </div>
+    </nav>
+    <div class="version">v1.0</div>
+  </aside>
+  <div class="divider"></div>
+
+  <main class="main">
+    <section class="hero">
+      <div class="orb1"></div><div class="orb2"></div>
+      <div class="content">
+        <div class="eyebrow"><span class="dot"></span>YOUR TV</div>
+        <div class="greeting">Good evening</div>
+        <div class="date">Monday · 8:30 PM</div>
+        <div class="tagline">Everything you need. <span class="accent">Nothing you don't.</span></div>
+      </div>
+    </section>
+
+    <div class="section">
+      <h2>Your applications</h2><div class="rule"></div><div class="pill">See all&nbsp; →</div>
+    </div>
+    <div class="apps">
+      <div class="app focused">
+        <div class="pod">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 8.8l6 3.2-6 3.2z" fill="#F5F6F8" stroke="none"/></svg>
+          <div class="star"><svg viewBox="0 0 24 24" fill="none" stroke="#9BA2AE" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg></div>
+        </div>
+        <div class="app-label">YouTube</div>
+      </div>
+      <div class="app">
+        <div class="pod">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M10 8l7 4-7 4z" fill="#F5F6F8" stroke="none"/></svg>
+          <div class="star"><svg viewBox="0 0 24 24" fill="none" stroke="#9BA2AE" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg></div>
+        </div>
+        <div class="app-label">Netflix</div>
+      </div>
+      <div class="app">
+        <div class="pod">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="1.7"><rect x="2.5" y="5" width="19" height="13" rx="2"/><path d="M9 9l6 3-6 3z" fill="#F5F6F8" stroke="none"/><path d="M9 21h6"/></svg>
+          <div class="star"><svg viewBox="0 0 24 24" fill="none" stroke="#9BA2AE" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg></div>
+        </div>
+        <div class="app-label">IPTV</div>
+      </div>
+      <div class="app">
+        <div class="pod">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#F5F6F8" stroke-width="1.7"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+          <div class="star"><svg viewBox="0 0 24 24" fill="none" stroke="#9BA2AE" stroke-width="1.8"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg></div>
+        </div>
+        <div class="app-label">Music</div>
+      </div>
+    </div>
+
+    <div class="section"><h2>System overview</h2><div class="rule"></div></div>
+    <div class="grid">
+      <div class="card">
+        <div class="chip" style="background:rgba(91,156,246,.16)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#5B9CF6" stroke-width="1.7"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+        </div>
+        <div class="text"><h3>CPU</h3><p>Usage monitor</p></div><div class="arrow">→</div>
+      </div>
+      <div class="card">
+        <div class="chip" style="background:rgba(179,136,255,.16)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#B388FF" stroke-width="1.7"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h3M12 11h3M17 11h1"/></svg>
+        </div>
+        <div class="text"><h3>Memory</h3><p>RAM monitor</p></div><div class="arrow">→</div>
+      </div>
+      <div class="card">
+        <div class="chip" style="background:rgba(61,220,151,.16)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#3DDC97" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </div>
+        <div class="text"><h3>App manager</h3><p>Installed apps</p></div><div class="arrow">→</div>
+      </div>
+      <div class="card">
+        <div class="chip" style="background:rgba(255,162,102,.16)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFA266" stroke-width="1.7"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>
+        </div>
+        <div class="text"><h3>Optimiser</h3><p>System maintenance</p></div><div class="arrow">→</div>
+      </div>
+    </div>
+
+    <div class="footer"><span class="dot"></span>LeanTV 1.0 · Fast. Simple. Yours.</div>
+  </main>
+</div>
+</body>
+</html>

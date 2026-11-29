@@ -1,0 +1,84 @@
+package com.leantv.apps
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import java.util.Locale
+
+/**
+ * Read-only inventory of installed packages. Categories are heuristics for
+ * explanation only, never a recommendation to remove anything.
+ */
+class PackageInventoryRepository(private val context: Context) {
+
+    fun getInstalledPackages(): List<InstalledApp> {
+        val pm = context.packageManager
+        return pm.getInstalledPackages(0).map { info ->
+            val appInfo = info.applicationInfo
+            val isSystem = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            val label = try {
+                appInfo?.loadLabel(pm)?.toString()
+            } catch (e: Exception) {
+                null
+            }?.takeIf { it.isNotBlank() } ?: info.packageName
+
+            InstalledApp(
+                packageName = info.packageName,
+                label = label,
+                isSystem = isSystem,
+                versionName = info.versionName,
+                category = categorize(info.packageName, isSystem),
+            )
+        }.sortedBy { it.label.lowercase(Locale.getDefault()) }
+    }
+
+    fun isLaunchable(packageName: String): Boolean =
+        try {
+            context.packageManager.getLaunchIntentForPackage(packageName) != null
+        } catch (e: Exception) {
+            false
+        }
+
+    fun isEnabled(packageName: String): Boolean = try {
+        context.packageManager.getApplicationInfo(packageName, 0).enabled
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun categorize(packageName: String, isSystem: Boolean): PackageCategory = when {
+        packageName in ESSENTIAL_PACKAGES -> PackageCategory.ESSENTIAL
+        packageName == "android" ||
+            packageName.startsWith("com.android.") ||
+            packageName.startsWith("com.google.") ||
+            packageName.startsWith("android.") -> PackageCategory.GOOGLE
+
+        isSystem && MANUFACTURER_PREFIXES.any { packageName.startsWith(it) } -> PackageCategory.MANUFACTURER
+
+        isSystem -> PackageCategory.UNKNOWN
+
+        else -> PackageCategory.USER
+    }
+
+    private companion object {
+        val ESSENTIAL_PACKAGES = setOf(
+            "android",
+            "com.android.systemui",
+            "com.android.settings",
+            "com.android.server.telecom",
+            "com.android.phone",
+            "com.android.shell",
+            "com.google.android.gms",
+            "com.google.android.gsf",
+            "com.android.vending",
+            "com.google.android.tv",
+            "com.google.android.leanback",
+        )
+
+        val MANUFACTURER_PREFIXES = listOf(
+            "com.samsung.", "com.sec.", "com.miui.", "com.xiaomi.",
+            "com.huawei.", "com.amazon.", "org.lineageos.", "com.sony.",
+            "com.lge.", "com.tcl.", "com.hisense.", "com.skyworth.",
+            "com.philips.", "com.sharp.", "com.android.tv.",
+        )
+    }
+}

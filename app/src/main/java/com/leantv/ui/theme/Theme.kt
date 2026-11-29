@@ -1,0 +1,52 @@
+package com.leantv.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+
+/** LeanTV palette. Dark base with a small set of purposeful accent colors. */
+object LeanTvColors {
+    val Background: Color = Color(0xFF07080B)
+    val Surface: Color = Color(0xFF101218)
+    val SurfaceRaised: Color = Color(0xFF1B1F28)
+    val Border: Color = Color(0xFF2A2F3A)
+    val Focus: Color = Color(0xFF7FB0FF)
+
+    val Accent: Color = Color(0xFF6EA8FE)
+    val AccentBlue: Color = Color(0xFF5B9CF6)
+    val AccentPurple: Color = Color(0xFF9B7BF7)
+    val AccentTeal: Color = Color(0xFF3DDC97)
+    val AccentOrange: Color = Color(0xFFFFA266)
+
+    val TextPrimary: Color = Color(0xFFF5F6F8)
+    val TextSecondary: Color = Color(0xFF9BA2AE)
+    val Good: Color = Color(0xFF66BB6A)
+    val Error: Color = Color(0xFFEF5350)
+}
+
+@Composable
+fun LeanTvTheme(
+    accent: Color = LeanTvColors.Accent,
+    content: @Composable () -> Unit,
+) {
+    val colors = darkColorScheme(
+        primary = accent,
+        onPrimary = Color.White,
+        background = LeanTvColors.Background,
+        onBackground = LeanTvColors.TextPrimary,
+        surface = LeanTvColors.Surface,
+        onSurface = LeanTvColors.TextPrimary,
+        surfaceVariant = LeanTvColors.SurfaceRaised,
+        onSurfaceVariant = LeanTvColors.TextSecondary,
+        outline = LeanTvColors.Border,
+        error = LeanTvColors.Error,
+    )
+    CompositionLocalProvider(LocalLeanTvAccent provides accent) {
+        MaterialTheme(
+            colorScheme = colors,
+            content = content,
+        )
+    }
+}

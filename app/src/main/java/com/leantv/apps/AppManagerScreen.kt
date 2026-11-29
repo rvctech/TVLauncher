@@ -1,0 +1,79 @@
+package com.leantv.apps
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.leantv.optimiser.SurfaceCard
+import com.leantv.ui.components.InfoRow
+import com.leantv.ui.components.ScreenScaffold
+import com.leantv.ui.components.TvFocusable
+import com.leantv.ui.theme.LeanTvType
+
+@Composable
+fun AppManagerScreen(
+    onBack: () -> Unit,
+    onOpenDetails: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val inventory = remember(context) {
+        PackageInventoryRepository(context).getInstalledPackages()
+    }
+    val groups = inventory.groupBy { it.category }
+
+    ScreenScaffold(
+        title = "App manager",
+        subtitle = "Installed apps and packages",
+        onBack = onBack,
+    ) {
+        SurfaceCard(title = "Inventory") {
+            InfoRow("Total packages", inventory.size.toString())
+            PackageCategory.entries.forEach { category ->
+                InfoRow(category.label, (groups[category]?.size ?: 0).toString())
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Categories are informational heuristics, never a recommendation to remove an app. " +
+                    "Package names differ between TV models and firmware versions.",
+                style = LeanTvType.Caption,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        inventory.forEach { app ->
+            TvFocusable(
+                onClick = { onOpenDetails(app.packageName) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = app.label, style = LeanTvType.TileLabel)
+                        Text(text = app.packageName, style = LeanTvType.Caption)
+                    }
+                    Text(text = app.category.label, style = LeanTvType.Caption)
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = "Package changes require a separate, deliberate ADB workflow from a computer. " +
+                "LeanTV itself cannot silently disable or uninstall system packages.",
+            style = LeanTvType.Caption,
+        )
+    }
+}

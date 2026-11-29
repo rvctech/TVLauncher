@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- TV outline -->
+    <path
+        android:pathData="M24,28 H84 A6,6 0 0 1 90,34 V64 A6,6 0 0 1 84,70 H24 A6,6 0 0 1 18,64 V34 A6,6 0 0 1 24,28 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineJoin="round"
+        android:fillColor="@android:color/transparent" />
+
+    <!-- Play triangle -->
+    <path
+        android:pathData="M46,40 L69,49 L46,58 Z"
+        android:fillColor="#FFFFFF" />
+
+    <!-- Stand -->
+    <path
+        android:pathData="M46,76 H62 V81 H46 Z"
+        android:fillColor="#FFFFFF" />
+</vector>
