@@ -18,8 +18,6 @@ class PreferencesRepository(private val context: Context) {
     private val favoritesKey = stringSetPreferencesKey("favorite_packages")
     private val timeFormatKey = stringPreferencesKey("time_format")
     private val temperatureUnitKey = stringPreferencesKey("temperature_unit")
-    private val weatherLatKey = stringPreferencesKey("weather_lat")
-    private val weatherLonKey = stringPreferencesKey("weather_lon")
 
     suspend fun hiddenPackages(): Set<String> =
         context.leantvDataStore.data.first()[hiddenKey] ?: emptySet()
@@ -32,13 +30,6 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun temperatureUnit(): String =
         context.leantvDataStore.data.first()[temperatureUnitKey] ?: "celsius"
-
-    suspend fun weatherLocation(): Pair<String, String>? {
-        val prefs = context.leantvDataStore.data.first()
-        val lat = prefs[weatherLatKey]
-        val lon = prefs[weatherLonKey]
-        return if (lat.isNullOrBlank() || lon.isNullOrBlank()) null else lat to lon
-    }
 
     suspend fun toggleHidden(packageName: String) {
         context.leantvDataStore.edit { prefs ->
@@ -60,19 +51,5 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setTemperatureUnit(value: String) {
         context.leantvDataStore.edit { it[temperatureUnitKey] = value }
-    }
-
-    suspend fun setWeatherLocation(lat: String, lon: String) {
-        context.leantvDataStore.edit { prefs ->
-            prefs[weatherLatKey] = lat.trim()
-            prefs[weatherLonKey] = lon.trim()
-        }
-    }
-
-    suspend fun clearWeatherLocation() {
-        context.leantvDataStore.edit { prefs ->
-            prefs.remove(weatherLatKey)
-            prefs.remove(weatherLonKey)
-        }
     }
 }

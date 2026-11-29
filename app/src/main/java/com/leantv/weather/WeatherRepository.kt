@@ -15,10 +15,32 @@ data class WeatherSnapshot(
 )
 
 /**
- * Current conditions from Open-Meteo. No API key, no account, no analytics.
- * Called only when the Home tab opens, and cached for 15 minutes by the ViewModel.
+ * Current conditions from Open-Meteo, with location resolved from the
+ * internet (ipwho.is). No API key, no GPS permission, no manual coordinates.
+ * Called only when Home opens, then cached for 15 minutes by the ViewModel.
  */
 class WeatherRepository(private val context: Context) {
+
+    suspend fun resolveLocation(): Pair<Double, Double>? = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = URL("https://ipwho.is/").openConnection() as HttpURLConnection
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 8_000
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
+
+            val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            if (!json.optBoolean("success", false)) return@withContext null
+            val lat = json.optDouble("latitude", Double.NaN)
+            val lon = json.optDouble("longitude", Double.NaN)
+            if (lat.isNaN() || lon.isNaN()) null else lat to lon
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not resolve internet location", e)
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
 
     suspend fun current(lat: Double, lon: Double): WeatherSnapshot? = withContext(Dispatchers.IO) {
         val url = "https://api.open-meteo.com/v1/forecast" +

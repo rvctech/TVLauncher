@@ -1,9 +1,10 @@
 package com.leantv
 
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,6 +32,17 @@ class MainActivity : ComponentActivity() {
             LeanTvTheme(accent = accent) {
                 LeanTvNavigation()
             }
+        }
+
+        // TVs route DPAD keys to the focused view. Make sure the Compose view
+        // actually has focus when the launcher opens, otherwise no highlight
+        // ever appears and navigation looks dead.
+        window.decorView.post {
+            val content = findViewById<View>(android.R.id.content)
+            val composeView = (content as? ViewGroup)?.getChildAt(0) ?: content
+            composeView?.isFocusable = true
+            composeView?.isFocusableInTouchMode = true
+            composeView?.requestFocus()
         }
     }
 }

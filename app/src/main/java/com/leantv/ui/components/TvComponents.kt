@@ -10,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
@@ -143,7 +143,6 @@ fun TvFocusable(
                 indication = null,
                 onClick = onClick,
             )
-            .focusable()
             .onFocusChanged {
                 focused = it.isFocused
                 onFocus?.invoke(it.isFocused)
@@ -186,7 +185,12 @@ private fun withContainerAlpha(color: Color, alpha: Float): Color =
 @Composable
 fun SectionHeader(text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = text, style = LeanTvType.Section)
+        Text(
+            text = text,
+            style = LeanTvType.Section,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Spacer(modifier = Modifier.width(14.dp))
         Box(
             modifier = Modifier

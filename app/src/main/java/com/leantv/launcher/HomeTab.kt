@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leantv.apps.AppRepository
@@ -132,6 +133,8 @@ fun HomeTab(
                 Text(
                     text = "See all  →",
                     style = LeanTvType.Caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
@@ -142,7 +145,7 @@ fun HomeTab(
             Text(text = "No launchable apps found.", style = LeanTvType.Body)
         } else {
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(26.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 items(apps.take(8)) { app ->
                     AppTile(
@@ -189,7 +192,12 @@ fun HomeTab(
                     .background(accent),
             )
             Spacer(modifier = Modifier.width(9.dp))
-            Text(text = "LeanTV 1.0 · Fast. Simple. Yours.", style = LeanTvType.Caption)
+            Text(
+                text = "LeanTV 1.0 · Fast. Simple. Yours.",
+                style = LeanTvType.Caption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -199,7 +207,7 @@ private fun QuickConnections() {
     val context = LocalContext.current
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ConnectionChip(Icons.Filled.Wifi, "Wi-Fi", Modifier.weight(1f)) { TvSettingsIntents.wifi(context) }
         ConnectionChip(Icons.Filled.Bluetooth, "Bluetooth", Modifier.weight(1f)) { TvSettingsIntents.bluetooth(context) }
@@ -236,6 +244,8 @@ private fun ConnectionChip(
             Text(
                 text = label,
                 style = LeanTvType.Caption.copy(color = LeanTvColors.TextPrimary),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -276,9 +286,19 @@ private fun OverviewCard(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = LeanTvType.CardTitle)
+                Text(
+                    text = title,
+                    style = LeanTvType.CardTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(text = subtitle, style = LeanTvType.Caption)
+                Text(
+                    text = subtitle,
+                    style = LeanTvType.Caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,

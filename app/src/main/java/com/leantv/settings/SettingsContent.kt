@@ -1,34 +1,26 @@
 package com.leantv.settings
 
-import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leantv.apps.PackageInventoryRepository
@@ -49,16 +41,6 @@ fun SettingsContent(
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val labels = remember(context) {
         PackageInventoryRepository(context).getInstalledPackages().associateBy { it.packageName }
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            viewModel.clearWeatherLocation()
-            weatherViewModel.refresh(force = true)
-        } else {
-            Toast.makeText(context, "Location denied. Enter coordinates manually.", Toast.LENGTH_SHORT).show()
-        }
     }
 
     SurfaceCard(title = "Default Home app") {
@@ -84,100 +66,54 @@ fun SettingsContent(
 
     SurfaceCard(title = "Display") {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "Time format", style = LeanTvType.TileLabel, modifier = Modifier.weight(1f))
+            Text(
+                text = "Time format",
+                style = LeanTvType.TileLabel,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             ChoiceButton("12-hour", state.timeFormat == "12h") { viewModel.setTimeFormat("12h") }
             ChoiceButton("24-hour", state.timeFormat == "24h") { viewModel.setTimeFormat("24h") }
         }
         Spacer(modifier = Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "Temperature", style = LeanTvType.TileLabel, modifier = Modifier.weight(1f))
+            Text(
+                text = "Temperature",
+                style = LeanTvType.TileLabel,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             ChoiceButton("°C", state.temperatureUnit == "celsius") { viewModel.setTemperatureUnit("celsius") }
             ChoiceButton("°F", state.temperatureUnit == "fahrenheit") { viewModel.setTemperatureUnit("fahrenheit") }
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = "Applies to the clock and weather chip on the home screen.", style = LeanTvType.Caption)
+        Text(
+            text = "Applies to the clock and weather chip on the home screen.",
+            style = LeanTvType.Caption,
+        )
     }
 
     Spacer(modifier = Modifier.height(14.dp))
 
-    var latInput by remember { mutableStateOf(state.weatherLat ?: "") }
-    var lonInput by remember { mutableStateOf(state.weatherLon ?: "") }
-
-    SurfaceCard(title = "Weather location") {
+    SurfaceCard(title = "Weather") {
         Text(
-            text = "Use the TV's location, or enter coordinates manually. Weather is fetched only " +
-                "when the Home tab opens, then cached for 15 minutes.",
+            text = "Location is detected automatically from your internet connection. " +
+                "No GPS permission and no manual coordinates are needed.",
             style = LeanTvType.Body,
         )
         Spacer(modifier = Modifier.height(12.dp))
         TvFocusable(
-            onClick = { permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+            onClick = { weatherViewModel.refresh(force = true) },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = if (state.weatherLat == null) "Use device location" else "Use device location (replaces manual)",
+                text = "Refresh weather now",
                 style = LeanTvType.TileLabel,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
-        Spacer(modifier = Modifier.height(14.dp))
-        OutlinedTextField(
-            value = latInput,
-            onValueChange = { latInput = it },
-            label = { Text("Latitude") },
-            singleLine = true,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        OutlinedTextField(
-            value = lonInput,
-            onValueChange = { lonInput = it },
-            label = { Text("Longitude") },
-            singleLine = true,
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TvFocusable(
-                onClick = {
-                    val lat = latInput.toDoubleOrNull()
-                    val lon = lonInput.toDoubleOrNull()
-                    if (lat == null || lon == null || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
-                        Toast.makeText(context, "Enter valid latitude and longitude", Toast.LENGTH_SHORT).show()
-                    } else {
-                        viewModel.setWeatherLocation(latInput, lonInput)
-                        weatherViewModel.refresh(force = true)
-                    }
-                },
-                shape = RoundedCornerShape(999.dp),
-            ) {
-                Text(
-                    text = "Save coordinates",
-                    style = LeanTvType.TileLabel,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            if (state.weatherLat != null) {
-                TvFocusable(
-                    onClick = {
-                        viewModel.clearWeatherLocation()
-                        latInput = ""
-                        lonInput = ""
-                    },
-                    shape = CircleShape,
-                ) {
-                    Text(
-                        text = "Clear",
-                        style = LeanTvType.Caption,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                    )
-                }
-            }
-        }
-        InfoRow("Location source", if (state.weatherLat == null) "Device / none" else "Manual coordinates")
     }
 
     Spacer(modifier = Modifier.height(14.dp))
@@ -194,6 +130,8 @@ fun SettingsContent(
                     Text(
                         text = labels[packageName]?.label ?: packageName,
                         style = LeanTvType.TileLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
@@ -233,6 +171,8 @@ private fun ChoiceButton(text: String, selected: Boolean, onClick: () -> Unit) {
             style = LeanTvType.TileLabel.copy(
                 color = if (selected) accent else LeanTvColors.TextSecondary,
             ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }

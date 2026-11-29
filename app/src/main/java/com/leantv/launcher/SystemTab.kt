@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leantv.ui.components.TvFocusable
 import com.leantv.ui.theme.LeanTvColors
@@ -151,8 +152,18 @@ private fun SystemFeatureCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = title, style = LeanTvType.CardTitle)
-                    Text(text = subtitle, style = LeanTvType.Caption)
+                    Text(
+                        text = title,
+                        style = LeanTvType.CardTitle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = LeanTvType.Caption,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,

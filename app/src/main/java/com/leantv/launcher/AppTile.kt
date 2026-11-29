@@ -58,7 +58,7 @@ fun AppTile(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .width(104.dp)
+            .width(96.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

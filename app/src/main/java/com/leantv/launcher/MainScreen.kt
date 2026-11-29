@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leantv.navigation.MainTab
@@ -126,11 +129,16 @@ private fun NavigationRail(
 ) {
     val accent = LocalLeanTvAccent.current
     val focusRequesters = remember { MainTab.entries.associateWith { FocusRequester() } }
-    LaunchedEffect(currentTab) {
-        try {
-            focusRequesters[currentTab]?.requestFocus()
-        } catch (e: Exception) {
-            android.util.Log.w("LeanTV", "Could not focus rail item", e)
+    // Only request focus once the node is attached to the window; requesting
+    // it during composition fails silently and leaves the remote with no focus.
+    val attached = remember { mutableStateMapOf<MainTab, Boolean>() }
+    LaunchedEffect(currentTab, attached[currentTab]) {
+        if (attached[currentTab] == true) {
+            try {
+                focusRequesters[currentTab]?.requestFocus()
+            } catch (e: Exception) {
+                android.util.Log.w("LeanTV", "Could not focus rail item", e)
+            }
         }
     }
     val items: List<Triple<MainTab, ImageVector, String>> = listOf(
@@ -179,7 +187,8 @@ private fun NavigationRail(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .focusRequester(focusRequesters[tab]!!),
+                    .focusRequester(focusRequesters[tab]!!)
+                    .onGloballyPositioned { attached[tab] = true },
                 shape = RoundedCornerShape(16.dp),
                 containerColor = if (selected) accent.copy(alpha = 0.16f) else Color.Transparent,
                 focusedContainerColor = accent.copy(alpha = 0.26f),
@@ -211,6 +220,8 @@ private fun NavigationRail(
                         style = LeanTvType.TileLabel.copy(
                             color = if (selected) LeanTvColors.TextPrimary else LeanTvColors.TextSecondary,
                         ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

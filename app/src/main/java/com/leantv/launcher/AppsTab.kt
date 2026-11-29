@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leantv.apps.AppRepository
@@ -34,9 +35,19 @@ fun AppsTab(viewModel: LauncherViewModel) {
             .padding(24.dp),
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(text = "All applications", style = LeanTvType.Title)
+            Text(
+                text = "All applications",
+                style = LeanTvType.Title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Spacer(modifier = Modifier.weight(1f))
-            Text(text = "${apps.size} apps", style = LeanTvType.Caption)
+            Text(
+                text = "${apps.size} apps",
+                style = LeanTvType.Caption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(

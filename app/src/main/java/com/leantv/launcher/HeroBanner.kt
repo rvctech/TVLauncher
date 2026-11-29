@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leantv.ui.components.TvFocusable
 import com.leantv.ui.theme.LeanTvColors
@@ -102,11 +103,26 @@ fun HeroBanner(
                 Text(text = "YOUR TV", style = LeanTvType.Eyebrow.copy(color = accent))
             }
             Spacer(modifier = Modifier.height(10.dp))
-            Text(text = greeting, style = LeanTvType.Greeting)
+            Text(
+                text = greeting,
+                style = LeanTvType.Greeting,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = dateText, style = LeanTvType.Date)
+            Text(
+                text = dateText,
+                style = LeanTvType.Date,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Spacer(modifier = Modifier.height(14.dp))
-            Text(text = tagline, style = LeanTvType.Hero)
+            Text(
+                text = tagline,
+                style = LeanTvType.Hero,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         if (temperatureLabel != null) {
@@ -129,9 +145,19 @@ fun HeroBanner(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
-                        Text(text = temperatureLabel, style = LeanTvType.TileLabel)
+                        Text(
+                            text = temperatureLabel,
+                            style = LeanTvType.TileLabel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         if (description != null) {
-                            Text(text = description, style = LeanTvType.Caption)
+                            Text(
+                                text = description,
+                                style = LeanTvType.Caption,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }

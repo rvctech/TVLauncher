@@ -1,14 +1,8 @@
 package com.leantv.weather
 
-import android.Manifest
 import android.app.Application
-import android.content.Context
-import android.content.pm.PackageManager
-import android.location.LocationManager
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.leantv.settings.PreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +18,6 @@ data class WeatherUiState(
 
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val preferences = PreferencesRepository(application)
     private val repository = WeatherRepository(application)
 
     private val _ui = MutableStateFlow(WeatherUiState())
@@ -35,20 +28,14 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             val now = System.currentTimeMillis()
             if (!force && now - _ui.value.lastFetchedAt < CACHE_MS && _ui.value.temperatureC != null) return@launch
 
-            val manual = preferences.weatherLocation()
-            val coordinates = manual?.let {
-                val lat = it.first.toDoubleOrNull()
-                val lon = it.second.toDoubleOrNull()
-                if (lat != null && lon != null) lat to lon else null
-            } ?: deviceLocation()
-
-            if (coordinates == null) {
-                _ui.value = WeatherUiState(message = "Set location in Settings")
+            _ui.value = _ui.value.copy(isLoading = true)
+            val location = repository.resolveLocation()
+            if (location == null) {
+                _ui.value = WeatherUiState(message = "Weather needs internet")
                 return@launch
             }
 
-            _ui.value = _ui.value.copy(isLoading = true)
-            val weather = repository.current(coordinates.first, coordinates.second)
+            val weather = repository.current(location.first, location.second)
             _ui.value = if (weather != null) {
                 WeatherUiState(
                     temperatureC = weather.temperatureC,
@@ -59,25 +46,6 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                 WeatherUiState(message = "Weather unavailable")
             }
         }
-    }
-
-    private fun deviceLocation(): Pair<Double, Double>? {
-        val app = getApplication<Application>()
-        if (ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return null
-
-        val manager = app.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
-        val location = try {
-            manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-        } catch (e: Exception) {
-            null
-        } ?: try {
-            manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-        } catch (e: Exception) {
-            null
-        }
-        return location?.let { it.latitude to it.longitude }
     }
 
     private companion object {
