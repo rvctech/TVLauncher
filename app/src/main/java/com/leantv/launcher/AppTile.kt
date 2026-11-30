@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,9 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leantv.apps.InstalledApp
@@ -46,6 +50,7 @@ fun AppTile(
     onLaunch: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    iconFocusRequester: FocusRequester? = null,
 ) {
     val accent = LocalLeanTvAccent.current
     var iconFocused by remember { mutableStateOf(false) }
@@ -68,7 +73,9 @@ fun AppTile(
             TvFocusable(
                 onClick = onLaunch,
                 shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (iconFocusRequester != null) Modifier.focusRequester(iconFocusRequester) else Modifier),
                 containerColor = LeanTvColors.Surface.copy(alpha = 0.65f),
                 onFocus = { iconFocused = it },
             ) {
@@ -118,6 +125,8 @@ fun AppTile(
             style = LeanTvType.TileLabel,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.heightIn(min = 34.dp),
         )
     }
 }

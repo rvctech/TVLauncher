@@ -39,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +73,7 @@ fun HomeTab(
     onOpenMemory: () -> Unit,
     onOpenAppManager: () -> Unit,
     onOpenOptimiser: () -> Unit,
+    entryFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
@@ -120,11 +123,14 @@ fun HomeTab(
         )
 
         Spacer(modifier = Modifier.height(8.dp))
-        QuickConnections()
+        QuickConnections(entryFocusRequester = entryFocusRequester)
         Spacer(modifier = Modifier.height(14.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(text = "Your applications")
+            SectionHeader(
+                text = "Your applications",
+                modifier = Modifier.weight(1f),
+            )
             Spacer(modifier = Modifier.width(12.dp))
             TvFocusable(
                 onClick = { onTabChange(MainTab.APPS) },
@@ -203,13 +209,19 @@ fun HomeTab(
 }
 
 @Composable
-private fun QuickConnections() {
+private fun QuickConnections(entryFocusRequester: FocusRequester? = null) {
     val context = LocalContext.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ConnectionChip(Icons.Filled.Wifi, "Wi-Fi", Modifier.weight(1f)) { TvSettingsIntents.wifi(context) }
+        ConnectionChip(
+            icon = Icons.Filled.Wifi,
+            label = "Wi-Fi",
+            modifier = Modifier
+                .weight(1f)
+                .then(if (entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester) else Modifier),
+        ) { TvSettingsIntents.wifi(context) }
         ConnectionChip(Icons.Filled.Bluetooth, "Bluetooth", Modifier.weight(1f)) { TvSettingsIntents.bluetooth(context) }
         ConnectionChip(Icons.Filled.Tv, "HDMI / CEC", Modifier.weight(1f)) { TvSettingsIntents.hdmi(context) }
         ConnectionChip(Icons.Filled.Settings, "Settings", Modifier.weight(1f)) { TvSettingsIntents.settings(context) }
@@ -231,7 +243,7 @@ private fun ConnectionChip(
         containerColor = LeanTvColors.Surface.copy(alpha = 0.55f),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

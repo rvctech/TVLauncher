@@ -18,6 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +38,7 @@ import com.leantv.weather.WeatherViewModel
 fun SettingsContent(
     viewModel: SettingsViewModel,
     weatherViewModel: WeatherViewModel,
+    entryFocusRequester: FocusRequester? = null,
 ) {
     val context = LocalContext.current
     val state by viewModel.ui.collectAsStateWithLifecycle()
@@ -52,7 +55,9 @@ fun SettingsContent(
         Spacer(modifier = Modifier.height(12.dp))
         TvFocusable(
             onClick = { openHomeSettings(context) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester) else Modifier),
         ) {
             Text(
                 text = "Open Home settings",

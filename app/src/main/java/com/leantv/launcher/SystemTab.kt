@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Apps
@@ -27,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,12 +47,14 @@ fun SystemTab(
     onOpenMemory: () -> Unit,
     onOpenAppManager: () -> Unit,
     onOpenOptimiser: () -> Unit,
+    entryFocusRequester: FocusRequester? = null,
 ) {
     val accent = LocalLeanTvAccent.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -74,7 +80,14 @@ fun SystemTab(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                SystemFeatureCard("CPU", "Usage monitor", Icons.Filled.Memory, accent, onOpenCpu)
+                SystemFeatureCard(
+                    title = "CPU",
+                    subtitle = "Usage monitor",
+                    icon = Icons.Filled.Memory,
+                    accent = accent,
+                    onClick = onOpenCpu,
+                    focusRequester = entryFocusRequester,
+                )
                 SystemFeatureCard("App manager", "Installed apps", Icons.Filled.Apps, LeanTvColors.AccentTeal, onOpenAppManager)
             }
             Column(
@@ -124,16 +137,20 @@ private fun SystemFeatureCard(
     icon: ImageVector,
     accent: Color,
     onClick: () -> Unit,
+    focusRequester: FocusRequester? = null,
 ) {
     TvFocusable(
         onClick = onClick,
         focusColor = accent,
         modifier = Modifier
             .fillMaxWidth()
-            .height(142.dp),
+            .height(142.dp)
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(18.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Box(

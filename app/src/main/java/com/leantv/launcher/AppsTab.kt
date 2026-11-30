@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,7 +24,10 @@ import com.leantv.apps.AppRepository
 import com.leantv.ui.theme.LeanTvType
 
 @Composable
-fun AppsTab(viewModel: LauncherViewModel) {
+fun AppsTab(
+    viewModel: LauncherViewModel,
+    entryFocusRequester: FocusRequester? = null,
+) {
     val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
@@ -62,13 +66,14 @@ fun AppsTab(viewModel: LauncherViewModel) {
             verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(apps, key = { it.packageName }) { app ->
+            itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
                 AppTile(
                     app = app,
                     icon = remember(app.packageName) { repository.loadIcon(app.packageName) },
                     isFavorite = app.packageName in favorites,
                     onLaunch = { viewModel.launch(app) },
                     onToggleFavorite = { viewModel.toggleFavorite(app.packageName) },
+                    iconFocusRequester = if (index == 0) entryFocusRequester else null,
                 )
             }
         }

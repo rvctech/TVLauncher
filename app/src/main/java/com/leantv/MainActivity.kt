@@ -34,9 +34,20 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // TVs route DPAD keys to the focused view. Make sure the Compose view
-        // actually has focus when the launcher opens, otherwise no highlight
-        // ever appears and navigation looks dead.
+        requestComposeFocus()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back from a launched app can leave the window without focus,
+        // which makes the remote appear unresponsive until a key is pressed.
+        requestComposeFocus()
+    }
+
+    // TVs route DPAD keys to the focused view. Make sure the Compose view
+    // actually has focus when the launcher opens, otherwise no highlight
+    // ever appears and navigation looks dead.
+    private fun requestComposeFocus() {
         window.decorView.post {
             val content = findViewById<View>(android.R.id.content)
             val composeView = (content as? ViewGroup)?.getChildAt(0) ?: content

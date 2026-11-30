@@ -34,14 +34,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -122,6 +126,7 @@ fun TvFocusable(
     focusColor: Color? = null,
     containerColor: Color = LeanTvColors.Surface,
     focusedContainerColor: Color = LeanTvColors.SurfaceRaised,
+    contentAlignment: Alignment = Alignment.Center,
     onFocus: ((Boolean) -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -138,15 +143,18 @@ fun TvFocusable(
                 scaleX = scale
                 scaleY = scale
             }
+            // Focus observers must be applied BEFORE the focus target. clickable()
+            // creates the focus target internally, so putting onFocusChanged after
+            // it means the observer is never notified and the ring never appears.
+            .onFocusChanged {
+                focused = it.isFocused
+                onFocus?.invoke(it.isFocused)
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
             )
-            .onFocusChanged {
-                focused = it.isFocused
-                onFocus?.invoke(it.isFocused)
-            }
             .shadow(
                 elevation = if (focused) 22.dp else 0.dp,
                 shape = shape,
@@ -171,6 +179,7 @@ fun TvFocusable(
                 ),
                 shape = shape,
             ),
+        contentAlignment = contentAlignment,
         content = content,
     )
 }
@@ -180,8 +189,8 @@ private fun withContainerAlpha(color: Color, alpha: Float): Color =
     if (color.alpha >= 0.999f) color.copy(alpha = alpha) else color
 
 @Composable
-fun SectionHeader(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+fun SectionHeader(text: String, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = text,
             style = LeanTvType.Section,
@@ -205,6 +214,21 @@ fun ScreenScaffold(
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Detail screens replace the main screen, so the previously focused node is
+    // gone. Give the remote a real starting point or the D-pad appears dead.
+    val backFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        repeat(3) {
+            withFrameNanos { }
+            try {
+                backFocusRequester.requestFocus()
+                return@LaunchedEffect
+            } catch (e: Exception) {
+                android.util.Log.w("LeanTV", "Could not focus back button", e)
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -215,7 +239,9 @@ fun ScreenScaffold(
             TvFocusable(
                 onClick = onBack,
                 shape = CircleShape,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier
+                    .size(48.dp)
+                    .focusRequester(backFocusRequester),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,

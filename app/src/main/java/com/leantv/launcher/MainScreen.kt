@@ -28,10 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +42,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,29 +70,43 @@ fun MainScreen(
     val settingsState by settingsViewModel.ui.collectAsStateWithLifecycle()
     val weatherState by weatherViewModel.ui.collectAsStateWithLifecycle()
 
-    // The app row is far from the rail; Compose cannot always find a focusable
-    // to the left of the first tile. Fall back to the rail on DPAD_LEFT.
+    // Compose's geometric focus search cannot reliably bridge the gap between
+    // the vertical rail and the content (and the app row is far to the right),
+    // so move between the two areas explicitly.
     val railFocusRequesters = remember { MainTab.entries.associateWith { FocusRequester() } }
-    var railHasFocus by remember { mutableStateOf(false) }
+    val contentFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+
+    fun requestFocusSafely(requester: FocusRequester?, label: String) {
+        if (requester == null) return
+        try {
+            requester.requestFocus()
+        } catch (e: Exception) {
+            android.util.Log.w("LeanTV", "Could not focus $label", e)
+        }
+    }
+
+    fun focusContent() {
+        try {
+            contentFocusRequester.requestFocus()
+        } catch (e: Exception) {
+            android.util.Log.w("LeanTV", "Could not focus content entry", e)
+            focusManager.moveFocus(FocusDirection.Right)
+        }
+    }
 
     AmbientBackground {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { event ->
-                    if (event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN &&
-                        event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_LEFT &&
-                        !railHasFocus
-                    ) {
+                    val native = event.nativeKeyEvent
+                    if (native.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+                    // LEFT always works: move within the content first, then fall
+                    // back to the rail when there is nothing further left.
+                    if (native.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
                         val moved = focusManager.moveFocus(FocusDirection.Left)
-                        if (!moved) {
-                            try {
-                                railFocusRequesters[currentTab]?.requestFocus()
-                            } catch (e: Exception) {
-                                android.util.Log.w("LeanTV", "Could not focus rail", e)
-                            }
-                        }
+                        if (!moved) requestFocusSafely(railFocusRequesters[currentTab], "rail")
                         true
                     } else {
                         false
@@ -107,8 +118,8 @@ fun MainScreen(
                 currentTab = currentTab,
                 onTabChange = onTabChange,
                 focusRequesters = railFocusRequesters,
-                onRailFocusChanged = { railHasFocus = it },
-                modifier = Modifier.width(176.dp),
+                onRequestContentFocus = { focusContent() },
+                modifier = Modifier.width(200.dp),
             )
             Box(
                 modifier = Modifier
@@ -132,15 +143,20 @@ fun MainScreen(
                         onOpenMemory = onOpenMemory,
                         onOpenAppManager = onOpenAppManager,
                         onOpenOptimiser = onOpenOptimiser,
+                        entryFocusRequester = contentFocusRequester,
                     )
 
-                    MainTab.APPS -> AppsTab(viewModel = viewModel)
+                    MainTab.APPS -> AppsTab(
+                        viewModel = viewModel,
+                        entryFocusRequester = contentFocusRequester,
+                    )
 
                     MainTab.SYSTEM -> SystemTab(
                         onOpenCpu = onOpenCpu,
                         onOpenMemory = onOpenMemory,
                         onOpenAppManager = onOpenAppManager,
                         onOpenOptimiser = onOpenOptimiser,
+                        entryFocusRequester = contentFocusRequester,
                     )
 
                     MainTab.SETTINGS -> Column(
@@ -149,7 +165,11 @@ fun MainScreen(
                             .verticalScroll(rememberScrollState())
                             .padding(24.dp),
                     ) {
-                        SettingsContent(viewModel = settingsViewModel, weatherViewModel = weatherViewModel)
+                        SettingsContent(
+                            viewModel = settingsViewModel,
+                            weatherViewModel = weatherViewModel,
+                            entryFocusRequester = contentFocusRequester,
+                        )
                     }
                 }
             }
@@ -163,17 +183,19 @@ private fun NavigationRail(
     currentTab: MainTab,
     onTabChange: (MainTab) -> Unit,
     focusRequesters: Map<MainTab, FocusRequester>,
-    onRailFocusChanged: (Boolean) -> Unit,
+    onRequestContentFocus: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = LocalLeanTvAccent.current
-    // Only request focus once the node is attached to the window; requesting
-    // it during composition fails silently and leaves the remote with no focus.
-    val attached = remember { mutableStateMapOf<MainTab, Boolean>() }
-    LaunchedEffect(currentTab, attached[currentTab]) {
-        if (attached[currentTab] == true) {
+    // Give the remote a starting point once the rail has actually been laid
+    // out. Do this exactly once per tab change: re-requesting focus from a
+    // layout callback steals focus back from the content on every frame.
+    LaunchedEffect(currentTab) {
+        repeat(3) {
+            withFrameNanos { }
             try {
                 focusRequesters[currentTab]?.requestFocus()
+                return@LaunchedEffect
             } catch (e: Exception) {
                 android.util.Log.w("LeanTV", "Could not focus rail item", e)
             }
@@ -226,11 +248,23 @@ private fun NavigationRail(
                     .fillMaxWidth()
                     .height(64.dp)
                     .focusRequester(focusRequesters[tab]!!)
-                    .onGloballyPositioned { attached[tab] = true },
+                    // Handle RIGHT on the focused rail item itself. Geometric
+                    // focus search cannot find the content from the rail, so the
+                    // remote would otherwise appear stuck on the menu.
+                    .onPreviewKeyEvent { event ->
+                        if (event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN &&
+                            event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                        ) {
+                            onRequestContentFocus()
+                            true
+                        } else {
+                            false
+                        }
+                    },
                 shape = RoundedCornerShape(16.dp),
                 containerColor = if (selected) accent.copy(alpha = 0.16f) else Color.Transparent,
                 focusedContainerColor = accent.copy(alpha = 0.26f),
-                onFocus = onRailFocusChanged,
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp),
