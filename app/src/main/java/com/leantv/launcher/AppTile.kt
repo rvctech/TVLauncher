@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,20 +33,36 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.leantv.apps.AppRepository
 import com.leantv.apps.InstalledApp
 import com.leantv.ui.components.TvFocusable
 import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
 import com.leantv.ui.theme.LocalLeanTvAccent
 
+/**
+ * Loads an app icon off the main thread (cached process-wide).
+ * Safe to call from lazy lists — composition never blocks on PackageManager.
+ */
+@Composable
+fun rememberAppIcon(packageName: String): ImageBitmap? {
+    val context = LocalContext.current
+    val repository = remember(context.applicationContext) { AppRepository(context.applicationContext) }
+    val state by produceState(initialValue = null as ImageBitmap?, key1 = packageName) {
+        value = repository.icon(packageName)
+    }
+    return state
+}
+
 /** App tile with a focusable star for pinning favourites from the home screen. */
 @Composable
 fun AppTile(
     app: InstalledApp,
-    icon: ImageBitmap?,
     isFavorite: Boolean,
     onLaunch: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -53,6 +70,7 @@ fun AppTile(
     iconFocusRequester: FocusRequester? = null,
 ) {
     val accent = LocalLeanTvAccent.current
+    val icon = rememberAppIcon(app.packageName)
     var iconFocused by remember { mutableStateOf(false) }
     var starFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
@@ -64,6 +82,7 @@ fun AppTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .width(112.dp)
+            .padding(top = 10.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -105,7 +124,8 @@ fun AppTile(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = 8.dp, y = (-8).dp)
-                    .size(28.dp),
+                    .size(28.dp)
+                    .zIndex(1f),
                 containerColor = Color.Transparent,
                 focusedContainerColor = accent.copy(alpha = 0.22f),
                 onFocus = { starFocused = it },

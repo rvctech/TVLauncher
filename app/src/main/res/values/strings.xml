@@ -1,5 +1,3 @@
 <resources>
     <string name="app_name">LeanTV</string>
-    <string name="lean_tv_tagline">Everything you need. Nothing you don\'t.</string>
-    <string name="lean_tv_subtitle">A cleaner, faster TV experience.</string>
 </resources>

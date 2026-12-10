@@ -25,7 +25,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.leantv.apps.PackageInventoryRepository
+import androidx.compose.runtime.LaunchedEffect
+import com.leantv.BuildConfig
 import com.leantv.optimiser.SurfaceCard
 import com.leantv.ui.components.InfoRow
 import com.leantv.ui.components.TvFocusable
@@ -42,8 +43,9 @@ fun SettingsContent(
 ) {
     val context = LocalContext.current
     val state by viewModel.ui.collectAsStateWithLifecycle()
-    val labels = remember(context) {
-        PackageInventoryRepository(context).getInstalledPackages().associateBy { it.packageName }
+    val labels by viewModel.appLabels.collectAsStateWithLifecycle()
+    LaunchedEffect(state.hidden) {
+        if (state.hidden.isNotEmpty()) viewModel.ensureLabelsLoaded()
     }
 
     SurfaceCard(title = "Default Home app") {
@@ -78,8 +80,8 @@ fun SettingsContent(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            ChoiceButton("12-hour", state.timeFormat == "12h") { viewModel.setTimeFormat("12h") }
-            ChoiceButton("24-hour", state.timeFormat == "24h") { viewModel.setTimeFormat("24h") }
+            ChoiceButton("12-hour", state.timeFormat == TimeFormat.HOUR_12) { viewModel.setTimeFormat(TimeFormat.HOUR_12) }
+            ChoiceButton("24-hour", state.timeFormat == TimeFormat.HOUR_24) { viewModel.setTimeFormat(TimeFormat.HOUR_24) }
         }
         Spacer(modifier = Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -90,8 +92,8 @@ fun SettingsContent(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            ChoiceButton("°C", state.temperatureUnit == "celsius") { viewModel.setTemperatureUnit("celsius") }
-            ChoiceButton("°F", state.temperatureUnit == "fahrenheit") { viewModel.setTemperatureUnit("fahrenheit") }
+            ChoiceButton("°C", state.temperatureUnit == TemperatureUnit.CELSIUS) { viewModel.setTemperatureUnit(TemperatureUnit.CELSIUS) }
+            ChoiceButton("°F", state.temperatureUnit == TemperatureUnit.FAHRENHEIT) { viewModel.setTemperatureUnit(TemperatureUnit.FAHRENHEIT) }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -133,7 +135,7 @@ fun SettingsContent(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = labels[packageName]?.label ?: packageName,
+                        text = labels[packageName] ?: packageName,
                         style = LeanTvType.TileLabel,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -150,12 +152,13 @@ fun SettingsContent(
     Spacer(modifier = Modifier.height(14.dp))
 
     SurfaceCard(title = "About") {
-        InfoRow("Version", "1.0.0")
+        InfoRow("Version", BuildConfig.VERSION_NAME)
         InfoRow("Preferences", "Stored locally on this TV")
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "No ads. No recommendations. No analytics. Weather is the only network request, " +
-                "made to Open-Meteo when needed.",
+            text = "No ads. No recommendations. No analytics. The only network requests are the " +
+                "weather lookup (ipwho.is for approximate location, Open-Meteo for conditions), " +
+                "made only when the weather chip refreshes.",
             style = LeanTvType.Caption,
         )
     }

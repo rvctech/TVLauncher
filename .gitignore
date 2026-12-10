@@ -8,3 +8,10 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+# Built artifacts and signing material — never commit these.
+*.apk
+*.aab
+*.idsig
+keystore.properties
+*.keystore
+*.jks

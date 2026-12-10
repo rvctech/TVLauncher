@@ -2,64 +2,105 @@ package com.leantv.apps
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.os.Build
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
  * Read-only inventory of installed packages. Categories are heuristics for
  * explanation only, never a recommendation to remove anything.
  */
-class PackageInventoryRepository(private val context: Context) {
+class PackageInventoryRepository(context: Context) {
+
+    private val appContext: Context = context.applicationContext
+
+    suspend fun installedPackagesAsync(): List<InstalledApp> =
+        withContext(Dispatchers.Default) { getInstalledPackages() }
+
+    /** Single-package lookup — avoids scanning the whole inventory for details screens. */
+    suspend fun packageAsync(packageName: String): InstalledApp? =
+        withContext(Dispatchers.Default) { getPackage(packageName) }
 
     fun getInstalledPackages(): List<InstalledApp> {
-        val pm = context.packageManager
-        return pm.getInstalledPackages(0).map { info ->
-            val appInfo = info.applicationInfo
-            val isSystem = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            val label = try {
-                appInfo?.loadLabel(pm)?.toString()
-            } catch (e: Exception) {
-                null
-            }?.takeIf { it.isNotBlank() } ?: info.packageName
+        val pm = appContext.packageManager
+        val infos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getInstalledPackages(0)
+        }
+        return infos.map { toInstalledApp(pm, it) }
+            .sortedBy { it.label.lowercase(Locale.getDefault()) }
+    }
 
-            InstalledApp(
-                packageName = info.packageName,
-                label = label,
-                isSystem = isSystem,
-                versionName = info.versionName,
-                category = categorize(info.packageName, isSystem),
-            )
-        }.sortedBy { it.label.lowercase(Locale.getDefault()) }
+    fun getPackage(packageName: String): InstalledApp? {
+        val pm = appContext.packageManager
+        val info = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(packageName, 0)
+            }
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        return toInstalledApp(pm, info)
+    }
+
+    private fun toInstalledApp(pm: PackageManager, info: PackageInfo): InstalledApp {
+        val appInfo = info.applicationInfo
+        val isSystem = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        val label = try {
+            appInfo?.loadLabel(pm)?.toString()
+        } catch (e: Exception) {
+            null
+        }?.takeIf { it.isNotBlank() } ?: info.packageName
+
+        return InstalledApp(
+            packageName = info.packageName,
+            label = label,
+            isSystem = isSystem,
+            versionName = info.versionName,
+            category = categorize(info.packageName, isSystem),
+        )
     }
 
     fun isLaunchable(packageName: String): Boolean =
         try {
-            context.packageManager.getLaunchIntentForPackage(packageName) != null
+            appContext.packageManager.getLaunchIntentForPackage(packageName) != null
         } catch (e: Exception) {
             false
         }
 
     fun isEnabled(packageName: String): Boolean = try {
-        context.packageManager.getApplicationInfo(packageName, 0).enabled
+        @Suppress("DEPRECATION")
+        appContext.packageManager.getApplicationInfo(packageName, 0).enabled
     } catch (e: Exception) {
         false
     }
 
-    private fun categorize(packageName: String, isSystem: Boolean): PackageCategory = when {
-        packageName in ESSENTIAL_PACKAGES -> PackageCategory.ESSENTIAL
-        packageName == "android" ||
-            packageName.startsWith("com.android.") ||
-            packageName.startsWith("com.google.") ||
-            packageName.startsWith("android.") -> PackageCategory.GOOGLE
+    companion object {
+        internal fun categorize(packageName: String, isSystem: Boolean): PackageCategory = when {
+            packageName in ESSENTIAL_PACKAGES -> PackageCategory.ESSENTIAL
+            // Manufacturer prefixes must win over the generic Google/Android
+            // prefixes below (e.g. com.android.tv.* is manufacturer TV software).
+            MANUFACTURER_PREFIXES.any { packageName.startsWith(it) } && isSystem ->
+                PackageCategory.MANUFACTURER
 
-        isSystem && MANUFACTURER_PREFIXES.any { packageName.startsWith(it) } -> PackageCategory.MANUFACTURER
+            packageName == "android" ||
+                packageName.startsWith("com.android.") ||
+                packageName.startsWith("com.google.android.") ||
+                packageName.startsWith("android.") -> PackageCategory.GOOGLE
 
-        isSystem -> PackageCategory.UNKNOWN
+            isSystem -> PackageCategory.UNKNOWN
 
-        else -> PackageCategory.USER
-    }
+            else -> PackageCategory.USER
+        }
 
-    private companion object {
         val ESSENTIAL_PACKAGES = setOf(
             "android",
             "com.android.systemui",

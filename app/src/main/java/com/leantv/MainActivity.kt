@@ -24,7 +24,11 @@ class MainActivity : ComponentActivity() {
             var hour by remember { mutableIntStateOf(LocalDateTime.now().hour) }
             LaunchedEffect(Unit) {
                 while (true) {
-                    delay(60_000L)
+                    // Tick just after each minute boundary instead of a drifting
+                    // fixed 60s sleep; the accent only re-resolves on hour change.
+                    val now = LocalDateTime.now()
+                    val msToNextMinute = (60L - now.second) * 1000L - now.nano / 1_000_000L + 50L
+                    delay(msToNextMinute.coerceIn(200L, 60_000L))
                     hour = LocalDateTime.now().hour
                 }
             }

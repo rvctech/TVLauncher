@@ -1,7 +1,9 @@
 package com.leantv.launcher
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,6 +57,7 @@ import com.leantv.ui.theme.LeanTvType
 import com.leantv.ui.theme.LocalLeanTvAccent
 import com.leantv.weather.WeatherViewModel
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainScreen(
     viewModel: LauncherViewModel,
@@ -131,7 +134,7 @@ fun MainScreen(
                         ),
                     ),
             )
-            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Box(modifier = Modifier.weight(1f).fillMaxHeight().focusRestorer()) {
                 when (currentTab) {
                     MainTab.HOME -> HomeTab(
                         viewModel = viewModel,
@@ -163,7 +166,7 @@ fun MainScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(24.dp),
+                            .padding(horizontal = 32.dp, vertical = 24.dp),
                     ) {
                         SettingsContent(
                             viewModel = settingsViewModel,
@@ -302,6 +305,6 @@ private fun NavigationRail(
         }
 
         Spacer(modifier = Modifier.weight(1f))
-        Text(text = "v1.0", style = LeanTvType.Caption)
+        Text(text = "v${com.leantv.BuildConfig.VERSION_NAME}", style = LeanTvType.Caption)
     }
 }

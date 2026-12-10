@@ -8,8 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -25,8 +26,12 @@ fun AppManagerScreen(
     onOpenDetails: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val inventory = remember(context) {
-        PackageInventoryRepository(context).getInstalledPackages()
+    val repository = remember(context.applicationContext) {
+        PackageInventoryRepository(context.applicationContext)
+    }
+    // PackageManager scan runs off the main thread; show a loading state meanwhile.
+    val inventory by produceState(initialValue = emptyList<InstalledApp>(), key1 = repository) {
+        value = repository.installedPackagesAsync()
     }
     val groups = inventory.groupBy { it.category }
 
@@ -36,9 +41,13 @@ fun AppManagerScreen(
         onBack = onBack,
     ) {
         SurfaceCard(title = "Inventory") {
-            InfoRow("Total packages", inventory.size.toString())
-            PackageCategory.entries.forEach { category ->
-                InfoRow(category.label, (groups[category]?.size ?: 0).toString())
+            if (inventory.isEmpty()) {
+                Text(text = "Loading installed packages…", style = LeanTvType.Body)
+            } else {
+                InfoRow("Total packages", inventory.size.toString())
+                PackageCategory.entries.forEach { category ->
+                    InfoRow(category.label, (groups[category]?.size ?: 0).toString())
+                }
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
@@ -57,7 +66,7 @@ fun AppManagerScreen(
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = app.label, style = LeanTvType.TileLabel)

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,14 +25,20 @@ class OptimiserViewModel(application: Application) : AndroidViewModel(applicatio
     private val _ui = MutableStateFlow(OptimiserUiState())
     val ui: StateFlow<OptimiserUiState> = _ui.asStateFlow()
 
+    private var refreshJob: Job? = null
+
     fun refresh() {
-        viewModelScope.launch {
+        if (refreshJob?.isActive == true) return
+        refreshJob = viewModelScope.launch {
             _ui.value = _ui.value.copy(isRefreshing = true)
-            val cpu = withContext(Dispatchers.Default) { SystemMonitor.cpuUsagePercent() }
+            val cpu = SystemMonitor.cpuUsagePercent()
+            val snapshot = withContext(Dispatchers.Default) {
+                Triple(repository.deviceInfo(), repository.memory(), repository.storage())
+            }
             _ui.value = OptimiserUiState(
-                device = repository.deviceInfo(),
-                memory = repository.memory(),
-                storage = repository.storage(),
+                device = snapshot.first,
+                memory = snapshot.second,
+                storage = snapshot.third,
                 cpuPercent = cpu,
             )
         }

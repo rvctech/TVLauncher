@@ -12,7 +12,6 @@ object LeanTvColors {
     val Surface: Color = Color(0xFF101218)
     val SurfaceRaised: Color = Color(0xFF1B1F28)
     val Border: Color = Color(0xFF2A2F3A)
-    val Focus: Color = Color(0xFF7FB0FF)
 
     val Accent: Color = Color(0xFF6EA8FE)
     val AccentBlue: Color = Color(0xFF5B9CF6)

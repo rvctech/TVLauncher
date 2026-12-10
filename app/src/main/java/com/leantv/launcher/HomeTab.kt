@@ -47,20 +47,47 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.leantv.apps.AppRepository
+import com.leantv.BuildConfig
 import com.leantv.navigation.MainTab
 import com.leantv.system.TvSettingsIntents
 import com.leantv.settings.SettingsUiState
+import com.leantv.settings.TemperatureUnit
+import com.leantv.settings.TimeFormat
 import com.leantv.weather.WeatherUiState
 import com.leantv.ui.components.SectionHeader
 import com.leantv.ui.components.TvFocusable
 import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
 import com.leantv.ui.theme.LocalLeanTvAccent
+import androidx.compose.ui.platform.LocalLocale
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** Extracted so the greeting boundaries are unit-testable. */
+internal fun greetingForHour(hour: Int): String = when (hour) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    else -> "Good evening"
+}
+
+/**
+ * Emits the current time, ticking once per minute aligned to the minute
+ * boundary. Only [content] recomposes on each tick.
+ */
+@Composable
+private fun MinuteClock(content: @Composable (LocalDateTime) -> Unit) {
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalDateTime.now()
+            val msToNextMinute = (60L - now.second) * 1000L - now.nano / 1_000_000L + 50L
+            delay(msToNextMinute.coerceIn(200L, 60_000L))
+        }
+    }
+    content(now)
+}
 
 @Composable
 fun HomeTab(
@@ -75,32 +102,12 @@ fun HomeTab(
     onOpenOptimiser: () -> Unit,
     entryFocusRequester: FocusRequester? = null,
 ) {
-    val context = LocalContext.current
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val repository = remember(context) { AppRepository(context) }
     val accent = LocalLeanTvAccent.current
 
-    var now by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = LocalDateTime.now()
-            delay(30_000L)
-        }
-    }
-
-    val greeting = when (now.hour) {
-        in 5..11 -> "Good morning"
-        in 12..17 -> "Good afternoon"
-        else -> "Good evening"
-    }
-    val timePattern = if (settingsState.timeFormat == "24h") "EEEE · HH:mm" else "EEEE · h:mm a"
-    val dateText = DateTimeFormatter
-        .ofPattern(timePattern, Locale.getDefault())
-        .format(now)
-
     val temperatureLabel = weatherState.temperatureC?.let { celsius ->
-        if (settingsState.temperatureUnit == "fahrenheit") {
+        if (settingsState.temperatureUnit == TemperatureUnit.FAHRENHEIT) {
             "${(celsius * 9f / 5f + 32).toInt()}°F"
         } else {
             "${celsius.toInt()}°C"
@@ -111,16 +118,24 @@ fun HomeTab(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(18.dp),
+            .padding(horizontal = 32.dp, vertical = 24.dp),
     ) {
-        HeroBanner(
-            greeting = greeting,
-            dateText = dateText,
-            accent = accent,
-            temperatureLabel = temperatureLabel,
-            description = weatherState.description,
-            onRefresh = onRefreshWeather,
-        )
+        // Only the hero subtree recomposes when the minute ticks.
+        val locale = LocalLocale.current.platformLocale
+        MinuteClock { now ->
+            val timePattern = if (settingsState.timeFormat == TimeFormat.HOUR_24) "EEEE · HH:mm" else "EEEE · h:mm a"
+            HeroBanner(
+                greeting = greetingForHour(now.hour),
+                dateText = DateTimeFormatter
+                    .ofPattern(timePattern, locale)
+                    .format(now),
+                accent = accent,
+                temperatureLabel = temperatureLabel,
+                description = weatherState.description,
+                weatherCode = weatherState.weatherCode,
+                onRefresh = onRefreshWeather,
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
         QuickConnections(entryFocusRequester = entryFocusRequester)
@@ -152,11 +167,11 @@ fun HomeTab(
         } else {
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
             ) {
-                items(apps.take(8)) { app ->
+                items(apps.take(8), key = { it.packageName }) { app ->
                     AppTile(
                         app = app,
-                        icon = remember(app.packageName) { repository.loadIcon(app.packageName) },
                         isFavorite = app.packageName in favorites,
                         onLaunch = { viewModel.launch(app) },
                         onToggleFavorite = { viewModel.toggleFavorite(app.packageName) },
@@ -199,7 +214,7 @@ fun HomeTab(
             )
             Spacer(modifier = Modifier.width(9.dp))
             Text(
-                text = "LeanTV 1.0 · Fast. Simple. Yours.",
+                text = "LeanTV ${BuildConfig.VERSION_NAME} · Fast. Simple. Yours.",
                 style = LeanTvType.Caption,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

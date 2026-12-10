@@ -45,6 +45,7 @@ fun HeroBanner(
     accent: Color,
     temperatureLabel: String?,
     description: String?,
+    weatherCode: Int? = null,
     onRefresh: () -> Unit,
 ) {
     val tagline = buildAnnotatedString {
@@ -143,7 +144,7 @@ fun HeroBanner(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                 ) {
                     Icon(
-                        imageVector = weatherIcon(description),
+                        imageVector = weatherIcon(weatherCode),
                         contentDescription = "Weather",
                         tint = accent,
                         modifier = Modifier.size(20.dp),
@@ -171,11 +172,10 @@ fun HeroBanner(
     }
 }
 
-private fun weatherIcon(description: String?): ImageVector = when {
-    description == null -> Icons.Filled.Cloud
-    description.contains("Clear", true) || description.contains("Mainly", true) -> Icons.Filled.WbSunny
-    description.contains("Rain", true) || description.contains("Drizzle", true) || description.contains("Shower", true) -> Icons.Filled.Cloud
-    description.contains("Snow", true) -> Icons.Filled.AcUnit
-    description.contains("Thunder", true) -> Icons.Filled.Bolt
+/** Maps the Open-Meteo weather code (WMO) to an icon. Locale-independent. */
+private fun weatherIcon(code: Int?): ImageVector = when (code) {
+    0, 1 -> Icons.Filled.WbSunny
+    71, 73, 75, 77, 85, 86 -> Icons.Filled.AcUnit
+    95, 96, 99 -> Icons.Filled.Bolt
     else -> Icons.Filled.Cloud
 }

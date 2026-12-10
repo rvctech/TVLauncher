@@ -19,12 +19,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import com.leantv.optimiser.SurfaceCard
 import com.leantv.settings.SettingsViewModel
 import com.leantv.ui.components.InfoRow
 import com.leantv.ui.components.ScreenScaffold
 import com.leantv.ui.components.TvFocusable
 import com.leantv.ui.theme.LeanTvType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun PackageDetailsScreen(
@@ -37,13 +42,22 @@ fun PackageDetailsScreen(
     val settingsState by settingsViewModel.ui.collectAsStateWithLifecycle()
     val hidden = settingsState.hidden
 
-    val repository = remember(context) { PackageInventoryRepository(context) }
-    val app = remember(packageName, context) {
-        repository.getInstalledPackages().find { it.packageName == packageName }
+    val repository = remember(context.applicationContext) {
+        PackageInventoryRepository(context.applicationContext)
+    }
+    // Single-package lookup off the main thread (previously this scanned the
+    // entire inventory during composition just to find one package).
+    val app by produceState(initialValue = null as InstalledApp?, key1 = packageName) {
+        value = repository.packageAsync(packageName)
+    }
+    val launchable by produceState(initialValue = false, key1 = packageName) {
+        value = withContext(Dispatchers.Default) { repository.isLaunchable(packageName) }
+    }
+    val enabled by produceState(initialValue = false, key1 = packageName) {
+        value = withContext(Dispatchers.Default) { repository.isEnabled(packageName) }
     }
     val isHidden = packageName in hidden
-    val launchable = remember(packageName, context) { repository.isLaunchable(packageName) }
-    val enabled = remember(packageName, context) { repository.isEnabled(packageName) }
+    val scope = rememberCoroutineScope()
 
     ScreenScaffold(
         title = app?.label ?: packageName,
@@ -94,8 +108,12 @@ fun PackageDetailsScreen(
 
         TvFocusable(
             onClick = {
-                settingsViewModel.toggleHidden(packageName)
-                onHiddenChanged()
+                // Await the DataStore write before notifying callers, so their
+                // refresh cannot read the pre-toggle preference set.
+                scope.launch {
+                    settingsViewModel.toggleHidden(packageName).join()
+                    onHiddenChanged()
+                }
             },
             modifier = Modifier.fillMaxWidth(),
         ) {

@@ -1,12 +1,6 @@
 package com.leantv.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -58,7 +54,8 @@ import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
 import com.leantv.ui.theme.LocalLeanTvAccent
 
-/** Soft gradient lighting that drifts slowly. Only two boxes are animated. */
+/** Soft static gradient lighting. Deliberately not animated: TVs are low-power
+ *  devices and perpetual full-screen redraws waste GPU/battery for no benefit. */
 @Composable
 fun AmbientBackground(content: @Composable BoxScope.() -> Unit) {
     Box(
@@ -74,42 +71,23 @@ fun AmbientBackground(content: @Composable BoxScope.() -> Unit) {
 @Composable
 private fun BoxScope.AmbientGlows() {
     val accent = LocalLeanTvAccent.current
-    val transition = rememberInfiniteTransition(label = "ambient")
-    val shift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(26_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ambientShift",
-    )
-    val pulse by transition.animateFloat(
-        initialValue = 0.75f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(12_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ambientPulse",
-    )
 
     Box(
         modifier = Modifier
             .align(Alignment.TopStart)
-            .offset(x = (-130 + shift * 60).dp, y = (-150 + shift * 40).dp)
+            .offset(x = (-110).dp, y = (-140).dp)
             .size(560.dp)
             .background(
-                Brush.radialGradient(listOf(accent.copy(alpha = 0.16f * pulse), Color.Transparent)),
+                Brush.radialGradient(listOf(accent.copy(alpha = 0.14f), Color.Transparent)),
             ),
     )
     Box(
         modifier = Modifier
             .align(Alignment.BottomEnd)
-            .offset(x = (130 - shift * 70).dp, y = (150 - shift * 50).dp)
+            .offset(x = (110).dp, y = (140).dp)
             .size(600.dp)
             .background(
-                Brush.radialGradient(listOf(accent.copy(alpha = 0.10f * pulse), Color.Transparent)),
+                Brush.radialGradient(listOf(accent.copy(alpha = 0.09f), Color.Transparent)),
             ),
     )
 }
@@ -207,6 +185,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ScreenScaffold(
     title: String,
@@ -233,7 +212,9 @@ fun ScreenScaffold(
         modifier = Modifier
             .fillMaxSize()
             .background(LeanTvColors.Background)
-            .padding(horizontal = 28.dp, vertical = 22.dp),
+            // Generous edge padding doubles as an overscan-safe area: many TVs
+            // crop a few percent at the edges, and 18-28dp was not enough.
+            .padding(horizontal = 40.dp, vertical = 28.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TvFocusable(
@@ -264,6 +245,7 @@ fun ScreenScaffold(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .focusRestorer()
                 .verticalScroll(rememberScrollState()),
             content = content,
         )
