@@ -20,8 +20,9 @@ import androidx.compose.ui.unit.dp
 import kotlin.random.Random
 
 /**
- * Built-in wallpapers: HD photos from hdqwalls.com bundled in
- * drawable-nodpi, with Canvas-drawn scenes as fallback. There is no
+ * Built-in wallpapers: HD photos bundled in drawable-nodpi (hdqwalls.com
+ * nature category for the first five, Unsplash CDN photos for the
+ * wallpaper_u_* set), with Canvas-drawn scenes as fallback. There is no
  * "system wallpaper" option (removed by request); unknown/legacy ids
  * fall back to Mountains.
  */
@@ -31,6 +32,14 @@ object LeanTvWallpapers {
     val Sunset = "sunset"
     val Aurora = "aurora"
     val Forest = "forest"
+    val UPeaks = "u_peaks"
+    val UValley = "u_valley"
+    val UForest = "u_forest"
+    val UHills = "u_hills"
+    val UBeach = "u_beach"
+    val UStars = "u_stars"
+    val ULake = "u_lake"
+    val UCircle = "u_circle"
 
     val All = listOf(
         Mountains to "Mountains",
@@ -38,12 +47,20 @@ object LeanTvWallpapers {
         Sunset to "Sunset",
         Aurora to "Galaxy Lake",
         Forest to "Pine Forest",
+        UPeaks to "Cloud Peaks",
+        UValley to "Misty Valley",
+        UForest to "Forest Path",
+        UHills to "Green Hills",
+        UBeach to "Beach Sunset",
+        UStars to "Starry Peaks",
+        ULake to "Lake Reflection",
+        UCircle to "Stone Circle",
     )
 
     /**
-     * HD photos bundled in drawable-nodpi (1920x1080), sourced from
-     * hdqwalls.com nature category. Ids without a photo fall back to the
-     * Canvas-drawn scenes below.
+     * HD photos bundled in drawable-nodpi (1920x1080). First five from
+     * hdqwalls.com nature category; u_* set from Unsplash (images.unsplash.com).
+     * Ids without a photo fall back to the Canvas-drawn scenes below.
      */
     val PhotoResById = mapOf(
         Mountains to R.drawable.wallpaper_mountains,
@@ -51,6 +68,14 @@ object LeanTvWallpapers {
         Sunset to R.drawable.wallpaper_sunset,
         Aurora to R.drawable.wallpaper_aurora,
         Forest to R.drawable.wallpaper_forest,
+        UPeaks to R.drawable.wallpaper_u_peaks,
+        UValley to R.drawable.wallpaper_u_valley,
+        UForest to R.drawable.wallpaper_u_forest,
+        UHills to R.drawable.wallpaper_u_hills,
+        UBeach to R.drawable.wallpaper_u_beach,
+        UStars to R.drawable.wallpaper_u_stars,
+        ULake to R.drawable.wallpaper_u_lake,
+        UCircle to R.drawable.wallpaper_u_circle,
     )
 
     fun isValid(id: String): Boolean = All.any { it.first == id }
