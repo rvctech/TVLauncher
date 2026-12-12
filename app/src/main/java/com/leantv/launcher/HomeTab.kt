@@ -74,6 +74,8 @@ fun HomeTab(
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val calendarViewModel: CalendarViewModel = viewModel()
     val calendarState by calendarViewModel.ui.collectAsStateWithLifecycle()
+    val prayerViewModel: com.leantv.calendar.PrayerViewModel = viewModel()
+    val prayerState by prayerViewModel.ui.collectAsStateWithLifecycle()
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { calendarViewModel.refresh() }
@@ -200,6 +202,15 @@ fun HomeTab(
                     onRefreshCalendar = { calendarViewModel.refresh() },
                 )
             }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        com.leantv.ui.components.GlassCard(modifier = Modifier.fillMaxWidth()) {
+            PrayerCard(
+                state = prayerState,
+                is24Hour = settingsState.timeFormat == "24h",
+                onRefresh = { prayerViewModel.refresh() },
+            )
         }
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -404,6 +415,76 @@ private fun WeatherCard(
                             maxLines = 1,
                         )
                         Text(text = fmtTemp(h.temperatureC, temperatureUnit), style = LeanTvType.Caption, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrayerCard(
+    state: com.leantv.calendar.PrayerUiState,
+    is24Hour: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val accent = com.leantv.ui.theme.LocalLeanTvAccent.current
+    val format = java.time.format.DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a")
+    Column(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = "Prayer times", style = LeanTvType.CardTitle, modifier = Modifier.weight(1f), maxLines = 1)
+            state.nextLabel?.let { label ->
+                Text(
+                    text = label,
+                    style = LeanTvType.Caption.copy(color = accent),
+                    maxLines = 1,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+            }
+            TvFocusable(onClick = onRefresh, shape = RoundedCornerShape(999.dp)) {
+                Text(text = "Refresh", style = LeanTvType.Caption, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        if (state.times.isEmpty()) {
+            Text(
+                text = when {
+                    state.isLoading -> "Loading prayer times…"
+                    state.loaded -> "Prayer times unavailable (needs internet)"
+                    else -> ""
+                },
+                style = LeanTvType.Body,
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                state.times.forEachIndexed { index, prayer ->
+                    val isNext = index == state.nextIndex
+                    val isPast = state.nextIndex >= 0 && index < state.nextIndex
+                    val nameColor = when {
+                        isNext -> accent
+                        isPast -> LeanTvColors.TextSecondary.copy(alpha = 0.55f)
+                        else -> LeanTvColors.TextPrimary
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(text = prayer.name, style = LeanTvType.Caption, color = nameColor, maxLines = 1)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = format.format(prayer.time),
+                            style = LeanTvType.TileLabel,
+                            color = if (isPast) {
+                                LeanTvColors.TextSecondary.copy(alpha = 0.55f)
+                            } else {
+                                LeanTvColors.TextPrimary
+                            },
+                            maxLines = 1,
+                        )
                     }
                 }
             }

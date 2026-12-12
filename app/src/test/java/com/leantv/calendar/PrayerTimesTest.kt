@@ -1,0 +1,59 @@
+package com.leantv.calendar
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+class PrayerTimesTest {
+
+    private val sampleTimings = mapOf(
+        "Fajr" to "05:12 (+03)",
+        "Sunrise" to "06:24 (+03)",
+        "Dhuhr" to "12:30 (+03)",
+        "Asr" to "15:45 (+03)",
+        "Maghrib" to "18:36 (+03)",
+        "Isha" to "19:48 (+03)",
+    )
+
+    @Test
+    fun `parses all six prayers stripping timezone suffix`() {
+        val times = PrayerRepository.parseTimings(sampleTimings)
+        assertEquals(
+            listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"),
+            times.map { it.name },
+        )
+        assertEquals(LocalTime.of(5, 12), times[0].time)
+        assertEquals(LocalTime.of(18, 36), times[4].time)
+    }
+
+    @Test
+    fun `sunrise has no adhan, the five prayers do`() {
+        val times = PrayerRepository.parseTimings(sampleTimings)
+        assertEquals(false, times.first { it.name == "Sunrise" }.isAdhanPrayer)
+        assertEquals(true, times.first { it.name == "Fajr" }.isAdhanPrayer)
+        assertEquals(true, times.first { it.name == "Isha" }.isAdhanPrayer)
+    }
+
+    @Test
+    fun `next prayer index skips past prayers`() {
+        val times = PrayerRepository.parseTimings(sampleTimings)
+        assertEquals(0, PrayerRepository.nextPrayerIndex(times, LocalTime.of(4, 0)))
+        assertEquals(2, PrayerRepository.nextPrayerIndex(times, LocalTime.of(7, 0)))
+        assertEquals(5, PrayerRepository.nextPrayerIndex(times, LocalTime.of(19, 0)))
+        assertEquals(-1, PrayerRepository.nextPrayerIndex(times, LocalTime.of(20, 0)))
+    }
+
+    @Test
+    fun `countdown text formats hours and minutes`() {
+        val from = LocalDateTime.of(2026, 12, 12, 12, 0)
+        assertEquals(
+            "in 2h 5m",
+            PrayerRepository.countdownText(from, LocalDateTime.of(2026, 12, 12, 14, 5)),
+        )
+        assertEquals(
+            "in 40m",
+            PrayerRepository.countdownText(from, LocalDateTime.of(2026, 12, 12, 12, 40)),
+        )
+    }
+}
