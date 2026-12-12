@@ -22,6 +22,54 @@ object CalendarRepository {
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Asks the system sync adapter to sync every calendar account found in
+     * the provider (account name/type read from Calendars — no GET_ACCOUNTS
+     * permission needed). No-op when no account/calendar exists yet.
+     * Sync is asynchronous; callers should re-read after a short delay.
+     */
+    fun requestSync(context: Context) {
+        try {
+            val accounts = mutableSetOf<Pair<String, String>>()
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(
+                    CalendarContract.Calendars.ACCOUNT_NAME,
+                    CalendarContract.Calendars.ACCOUNT_TYPE,
+                ),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                val nameI = cursor.getColumnIndex(CalendarContract.Calendars.ACCOUNT_NAME)
+                val typeI = cursor.getColumnIndex(CalendarContract.Calendars.ACCOUNT_TYPE)
+                while (cursor.moveToNext()) {
+                    val name = if (nameI >= 0) cursor.getString(nameI) else null
+                    val type = if (typeI >= 0) cursor.getString(typeI) else null
+                    if (!name.isNullOrBlank() && !type.isNullOrBlank()) {
+                        accounts.add(name to type)
+                    }
+                }
+            }
+            val extras = android.os.Bundle().apply {
+                putBoolean(android.content.ContentResolver.SYNC_EXTRAS_MANUAL, true)
+                putBoolean(android.content.ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
+            }
+            accounts.forEach { (name, type) ->
+                android.util.Log.i(TAG, "Requesting calendar sync for $name ($type)")
+                android.content.ContentResolver.requestSync(
+                    android.accounts.Account(name, type),
+                    CalendarContract.AUTHORITY,
+                    extras,
+                )
+            }
+        } catch (e: Exception) {
+            android.util.Log.w(TAG, "Calendar sync request failed", e)
+        }
+    }
+
+    private const val TAG = "CalendarSync"
+
     suspend fun loadUpcoming(context: Context, days: Int = 7, limit: Int = 8): List<CalendarEvent> =
         withContext(Dispatchers.IO) {
             if (!hasPermission(context)) return@withContext emptyList()

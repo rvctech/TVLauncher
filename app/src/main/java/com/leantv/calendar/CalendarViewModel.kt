@@ -27,8 +27,15 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
                 _ui.value = CalendarUiState(hasPermission = false, loaded = true)
                 return@launch
             }
+            // Trigger a real sync, show what's already in the provider, then
+            // re-read shortly after so freshly synced events appear without
+            // the user leaving and re-entering the Agenda.
+            CalendarRepository.requestSync(ctx)
             val events = CalendarRepository.loadUpcoming(ctx)
             _ui.value = CalendarUiState(events = events, hasPermission = true, loaded = true)
+            kotlinx.coroutines.delay(4_000)
+            val refreshed = CalendarRepository.loadUpcoming(ctx)
+            _ui.value = CalendarUiState(events = refreshed, hasPermission = true, loaded = true)
         }
     }
 
