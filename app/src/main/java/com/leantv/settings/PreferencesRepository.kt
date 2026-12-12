@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -34,6 +35,35 @@ enum class TemperatureUnit(val stored: String) {
     }
 }
 
+/** Prayer-time calculation methods (Aladhan API method IDs). */
+enum class PrayerMethod(val apiId: Int, val label: String) {
+    MWL(3, "Muslim World League"),
+    ISNA(2, "ISNA"),
+    KARACHI(1, "Karachi"),
+    MAKKAH(4, "Makkah"),
+    EGYPT(5, "Egypt"),
+    DUBAI(16, "Dubai"),
+    QATAR(10, "Qatar"),
+    TURKEY(13, "Turkey");
+
+    companion object {
+        fun fromApiId(id: Int): PrayerMethod = entries.firstOrNull { it.apiId == id } ?: MWL
+        fun fromStored(value: String?): PrayerMethod =
+            entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: MWL
+    }
+}
+
+/** Asr shadow calculation: Standard (Shafi'i/Maliki/Hanbali) vs Hanafi. */
+enum class AsrCalculation(val school: Int, val label: String) {
+    SHAFI(1, "Shafi'i (Standard)"),
+    HANAFI(0, "Hanafi");
+
+    companion object {
+        fun fromStored(value: String?): AsrCalculation =
+            entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: SHAFI
+    }
+}
+
 /** Immutable snapshot of all LeanTV preferences. Emitted whenever any value changes. */
 data class LeanPreferences(
     val hiddenPackages: Set<String> = emptySet(),
@@ -56,6 +86,9 @@ class PreferencesRepository(context: Context) {
     private val themeKey = stringPreferencesKey("theme_id")
     private val wallpaperKey = stringPreferencesKey("wallpaper_id")
     private val prayerTimesKey = booleanPreferencesKey("show_prayer_times")
+    private val prayerMethodKey = stringPreferencesKey("prayer_method")
+    private val asrMethodKey = stringPreferencesKey("prayer_asr_method")
+    private val hijriAdjustmentKey = intPreferencesKey("hijri_adjustment_days")
 
     /** Single source of truth: collectors always see current values after a write. */
     val preferencesFlow: Flow<LeanPreferences> = appContext.leantvDataStore.data.map { prefs ->
@@ -81,6 +114,15 @@ class PreferencesRepository(context: Context) {
 
     suspend fun showPrayerTimes(): Boolean =
         appContext.leantvDataStore.data.first()[prayerTimesKey] ?: true
+
+    suspend fun prayerMethod(): PrayerMethod =
+        PrayerMethod.fromStored(appContext.leantvDataStore.data.first()[prayerMethodKey])
+
+    suspend fun asrCalculation(): AsrCalculation =
+        AsrCalculation.fromStored(appContext.leantvDataStore.data.first()[asrMethodKey])
+
+    suspend fun hijriAdjustmentDays(): Int =
+        (appContext.leantvDataStore.data.first()[hijriAdjustmentKey] ?: 0).coerceIn(-3, 3)
 
     suspend fun toggleHidden(packageName: String) {
         appContext.leantvDataStore.edit { prefs ->
@@ -114,5 +156,17 @@ class PreferencesRepository(context: Context) {
 
     suspend fun setShowPrayerTimes(value: Boolean) {
         appContext.leantvDataStore.edit { it[prayerTimesKey] = value }
+    }
+
+    suspend fun setPrayerMethod(value: PrayerMethod) {
+        appContext.leantvDataStore.edit { it[prayerMethodKey] = value.name }
+    }
+
+    suspend fun setAsrCalculation(value: AsrCalculation) {
+        appContext.leantvDataStore.edit { it[asrMethodKey] = value.name }
+    }
+
+    suspend fun setHijriAdjustmentDays(value: Int) {
+        appContext.leantvDataStore.edit { it[hijriAdjustmentKey] = value.coerceIn(-3, 3) }
     }
 }

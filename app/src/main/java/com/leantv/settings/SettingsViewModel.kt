@@ -19,6 +19,9 @@ data class SettingsUiState(
     val themeId: String = "auto",
     val wallpaperId: String = "mountains",
     val showPrayerTimes: Boolean = true,
+    val prayerMethod: PrayerMethod = PrayerMethod.MWL,
+    val asrCalculation: AsrCalculation = AsrCalculation.SHAFI,
+    val hijriAdjustment: Int = 0,
     val isCheckingForUpdate: Boolean = false,
     val updateAvailable: AvailableUpdate? = null,
     val updateStatus: String? = null,
@@ -43,6 +46,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 themeId = preferences.themeId(),
                 wallpaperId = preferences.wallpaperId(),
                 showPrayerTimes = preferences.showPrayerTimes(),
+                prayerMethod = preferences.prayerMethod(),
+                asrCalculation = preferences.asrCalculation(),
+                hijriAdjustment = preferences.hijriAdjustmentDays(),
             )
         }
     }
@@ -160,6 +166,27 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setShowPrayerTimes(value: Boolean) {
         viewModelScope.launch {
             preferences.setShowPrayerTimes(value)
+            refresh()
+        }
+    }
+
+    fun setPrayerMethod(value: PrayerMethod) {
+        viewModelScope.launch {
+            preferences.setPrayerMethod(value)
+            refresh()
+        }
+    }
+
+    fun setAsrCalculation(value: AsrCalculation) {
+        viewModelScope.launch {
+            preferences.setAsrCalculation(value)
+            refresh()
+        }
+    }
+
+    fun setHijriAdjustmentDays(value: Int) {
+        viewModelScope.launch {
+            preferences.setHijriAdjustmentDays(value)
             refresh()
         }
     }

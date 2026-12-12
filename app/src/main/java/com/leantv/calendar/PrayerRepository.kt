@@ -21,6 +21,29 @@ data class PrayerTime(
     val isAdhanPrayer: Boolean,
 )
 
+/** Hijri calendar date as reported by the API (before user adjustment). */
+data class HijriParts(val year: Int, val month: Int, val day: Int)
+
+/** One day's prayer times plus its Hijri date. */
+data class PrayerDay(
+    val times: List<PrayerTime>,
+    val hijri: HijriParts?,
+)
+
+/**
+ * Formats a Hijri date adjusted by [adjustmentDays] (moon-sighting
+ * offset, typically -2..+2), e.g. "12 Jumada al-awwal 1448 AH".
+ * Pure — unit-testable.
+ */
+internal fun formatHijri(parts: HijriParts, adjustmentDays: Int): String {
+    val hijrah = java.time.chrono.HijrahDate.of(parts.year, parts.month, parts.day)
+        .plus(adjustmentDays.toLong(), java.time.temporal.ChronoUnit.DAYS)
+    val formatter = java.time.format.DateTimeFormatter
+        .ofPattern("d MMMM yyyy 'AH'", java.util.Locale.ENGLISH)
+        .withChronology(java.time.chrono.HijrahChronology.INSTANCE)
+    return formatter.format(hijrah)
+}
+
 /**
  * Prayer times from the Aladhan API (method 3 = Muslim World League,
  * school 1 = Shafi'i asr calculation, as used in Kenya), located via the
@@ -38,6 +61,12 @@ object PrayerRepository {
 
     @Volatile
     private var cachedTimes: List<PrayerTime> = emptyList()
+
+    @Volatile
+    private var cachedHijri: HijriParts? = null
+
+    @Volatile
+    private var cachedKey: String = ""
 
     /** Parses Aladhan timing strings by prayer name. Pure — unit-testable. */
     internal fun parseTimings(timings: Map<String, String>): List<PrayerTime> =
@@ -62,50 +91,70 @@ object PrayerRepository {
         return if (h > 0) "in ${h}h ${m}m" else "in ${m}m"
     }
 
-    suspend fun fetchToday(context: Context, force: Boolean = false): List<PrayerTime> =
-        withContext(Dispatchers.IO) {
-            val today = LocalDate.now()
-            if (!force && cachedForDate == today && cachedTimes.isNotEmpty()) {
-                return@withContext cachedTimes
-            }
-            val (lat, lon, _) = WeatherRepository(context).resolveLocation()
-            if (lat.isNaN() || lon.isNaN()) return@withContext cachedTimes
-            val epochSeconds = today
-                .atStartOfDay(java.time.ZoneId.systemDefault())
-                .toEpochSecond()
-            val url = "https://api.aladhan.com/v1/timings/$epochSeconds" +
-                "?latitude=$lat&longitude=$lon&method=3&school=1"
-            var connection: HttpURLConnection? = null
-            try {
-                connection = URL(url).openConnection() as HttpURLConnection
-                connection.connectTimeout = 8_000
-                connection.readTimeout = 8_000
-                connection.setRequestProperty("User-Agent", "LeanTV")
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                    return@withContext cachedTimes
-                }
-                val body = connection.inputStream.bufferedReader().use { it.readText() }
-                val timingsJson = JSONObject(body).optJSONObject("data")?.optJSONObject("timings")
-                    ?: return@withContext cachedTimes
-                val timingMap = mutableMapOf<String, String>()
-                val keys = timingsJson.keys()
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    timingMap[key] = timingsJson.optString(key, "")
-                }
-                val parsed = parseTimings(timingMap)
-                if (parsed.isNotEmpty()) {
-                    cachedTimes = parsed
-                    cachedForDate = today
-                }
-                parsed
-            } catch (e: Exception) {
-                Log.w(TAG, "Prayer times fetch failed", e)
-                cachedTimes
-            } finally {
-                connection?.disconnect()
-            }
+    suspend fun fetchToday(
+        context: Context,
+        force: Boolean = false,
+        method: com.leantv.settings.PrayerMethod = com.leantv.settings.PrayerMethod.MWL,
+        asr: com.leantv.settings.AsrCalculation = com.leantv.settings.AsrCalculation.SHAFI,
+    ): PrayerDay = withContext(Dispatchers.IO) {
+        val today = LocalDate.now()
+        val cacheKey = "$today|${method.apiId}|${asr.school}"
+        if (!force && cachedKey == cacheKey && cachedTimes.isNotEmpty()) {
+            return@withContext PrayerDay(cachedTimes, cachedHijri)
         }
+        val (lat, lon, _) = WeatherRepository(context).resolveLocation()
+        if (lat.isNaN() || lon.isNaN()) return@withContext PrayerDay(cachedTimes, cachedHijri)
+        val epochSeconds = today
+            .atStartOfDay(java.time.ZoneId.systemDefault())
+            .toEpochSecond()
+        val url = "https://api.aladhan.com/v1/timings/$epochSeconds" +
+            "?latitude=$lat&longitude=$lon&method=${method.apiId}&school=${asr.school}"
+        var connection: HttpURLConnection? = null
+        try {
+            connection = URL(url).openConnection() as HttpURLConnection
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 8_000
+            connection.setRequestProperty("User-Agent", "LeanTV")
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                return@withContext PrayerDay(cachedTimes, cachedHijri)
+            }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val data = JSONObject(body).optJSONObject("data")
+                ?: return@withContext PrayerDay(cachedTimes, cachedHijri)
+            val timingsJson = data.optJSONObject("timings")
+                ?: return@withContext PrayerDay(cachedTimes, cachedHijri)
+            val timingMap = mutableMapOf<String, String>()
+            val keys = timingsJson.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                timingMap[key] = timingsJson.optString(key, "")
+            }
+            val parsed = parseTimings(timingMap)
+            val hijri = parseHijri(data.optJSONObject("date")?.optJSONObject("hijri"))
+            if (parsed.isNotEmpty()) {
+                cachedTimes = parsed
+                cachedHijri = hijri
+                cachedForDate = today
+                cachedKey = cacheKey
+            }
+            PrayerDay(parsed, hijri)
+        } catch (e: Exception) {
+            Log.w(TAG, "Prayer times fetch failed", e)
+            PrayerDay(cachedTimes, cachedHijri)
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    /** Parses Aladhan `data.date.hijri` ({day, month.number, year}). */
+    internal fun parseHijri(hijri: JSONObject?): HijriParts? {
+        if (hijri == null) return null
+        val day = hijri.optString("day", "").toIntOrNull() ?: return null
+        val month = hijri.optJSONObject("month")?.optInt("number", 0) ?: 0
+        val year = hijri.optString("year", "").toIntOrNull() ?: return null
+        if (month !in 1..12 || day !in 1..30) return null
+        return HijriParts(year = year, month = month, day = day)
+    }
 }
 
 /** Plays the bundled Makkah adhan (res/raw/adhan.mp3, via archive.org SalatTimes collection). */

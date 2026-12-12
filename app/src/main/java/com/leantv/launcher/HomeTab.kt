@@ -477,6 +477,15 @@ private fun PrayerCard(
                 }
             }
         }
+        state.hijriDate?.let { hijri ->
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = hijri,
+                style = LeanTvType.Caption,
+                color = LeanTvColors.TextSecondary,
+                maxLines = 1,
+            )
+        }
         val subtitle = when {
             state.isAdhanPlaying -> "Adhan: ${state.playingPrayer ?: ""}"
             state.nextLabel != null -> state.nextLabel

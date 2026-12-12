@@ -45,6 +45,16 @@ class PrayerTimesTest {
     }
 
     @Test
+    fun `hijri date formats and adjusts by days`() {
+        val parts = HijriParts(year = 1448, month = 6, day = 12)
+        val base = formatHijri(parts, 0)
+        org.junit.Assert.assertTrue(base.startsWith("12 "))
+        org.junit.Assert.assertTrue(base.endsWith("1448 AH"))
+        org.junit.Assert.assertTrue(formatHijri(parts, 1).startsWith("13 "))
+        org.junit.Assert.assertTrue(formatHijri(parts, -1).startsWith("11 "))
+    }
+
+    @Test
     fun `countdown text formats hours and minutes`() {
         val from = LocalDateTime.of(2026, 12, 12, 12, 0)
         assertEquals(

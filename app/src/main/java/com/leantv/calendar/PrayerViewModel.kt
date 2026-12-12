@@ -19,6 +19,8 @@ data class PrayerUiState(
     val nextLabel: String? = null,
     val isLoading: Boolean = false,
     val loaded: Boolean = false,
+    /** Adjusted Hijri date for today, e.g. "12 Jumada al-awwal 1448 AH". */
+    val hijriDate: String? = null,
     val isAdhanPlaying: Boolean = false,
     val playingPrayer: String? = null,
 )
@@ -36,7 +38,8 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
     val ui: StateFlow<PrayerUiState> = _ui.asStateFlow()
 
     private val playedAdhanFor = mutableSetOf<String>()
-    private var fetchedForDate: LocalDate? = null
+    private var fetchedKey: String? = null
+    private var lastHijri: HijriParts? = null
 
     init {
         viewModelScope.launch {
@@ -65,22 +68,23 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
         val today = LocalDate.now()
-        if (forceFetch || fetchedForDate != today || _ui.value.times.isEmpty()) {
-            _ui.value = _ui.value.copy(isLoading = _ui.value.times.isEmpty())
-            val fetched = PrayerRepository.fetchToday(context, force = forceFetch)
-            if (fetched.isNotEmpty()) {
-                fetchedForDate = today
-            }
-            if (fetched.isEmpty() && _ui.value.times.isEmpty()) {
-                _ui.value = PrayerUiState(isLoading = false, loaded = true)
-                return
-            }
+        val method = preferences.prayerMethod()
+        val asr = preferences.asrCalculation()
+        val adjustment = preferences.hijriAdjustmentDays()
+        val fetchKey = "$today|${method.apiId}|${asr.school}"
+        if (_ui.value.times.isEmpty()) {
+            _ui.value = _ui.value.copy(isLoading = true)
         }
-        val times = _ui.value.times.ifEmpty {
-            PrayerRepository.fetchToday(context).also {
-                if (it.isNotEmpty()) fetchedForDate = today
-            }
+        // fetchToday is cache-backed per (date, method, school), so calling
+        // it every tick is cheap; settings changes just change the key.
+        val day = PrayerRepository.fetchToday(
+            context, force = forceFetch, method = method, asr = asr,
+        )
+        if (day.times.isNotEmpty()) {
+            fetchedKey = fetchKey
+            lastHijri = day.hijri
         }
+        val times = day.times.ifEmpty { _ui.value.times }
         if (times.isEmpty()) {
             _ui.value = PrayerUiState(isLoading = false, loaded = true)
             return
@@ -102,6 +106,7 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
             nextLabel = nextLabel,
             isLoading = false,
             loaded = true,
+            hijriDate = lastHijri?.let { formatHijri(it, adjustment) } ?: _ui.value.hijriDate,
             isAdhanPlaying = _ui.value.isAdhanPlaying,
             playingPrayer = _ui.value.playingPrayer,
         )

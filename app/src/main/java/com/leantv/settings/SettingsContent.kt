@@ -129,6 +129,65 @@ fun SettingsContent(
             text = "Shows prayer times under the Agenda on Home, with the adhan at prayer time.",
             style = LeanTvType.Caption,
         )
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = "Calculation method",
+            style = LeanTvType.TileLabel,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            com.leantv.settings.PrayerMethod.entries.forEach { method ->
+                ChoiceButton(
+                    text = method.label,
+                    selected = state.prayerMethod == method,
+                ) { viewModel.setPrayerMethod(method) }
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Asr calculation",
+                style = LeanTvType.TileLabel,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            ChoiceButton("Shafi'i", state.asrCalculation == com.leantv.settings.AsrCalculation.SHAFI) {
+                viewModel.setAsrCalculation(com.leantv.settings.AsrCalculation.SHAFI)
+            }
+            ChoiceButton("Hanafi", state.asrCalculation == com.leantv.settings.AsrCalculation.HANAFI) {
+                viewModel.setAsrCalculation(com.leantv.settings.AsrCalculation.HANAFI)
+            }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Hijri adjustment",
+                style = LeanTvType.TileLabel,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            listOf(-2, -1, 0, 1, 2).forEach { days ->
+                ChoiceButton(
+                    text = when {
+                        days > 0 -> "+$days"
+                        days < 0 -> "$days"
+                        else -> "0"
+                    },
+                    selected = state.hijriAdjustment == days,
+                ) { viewModel.setHijriAdjustmentDays(days) }
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Method and Asr apply to the prayer times; adjustment shifts the displayed Hijri date by days.",
+            style = LeanTvType.Caption,
+        )
     }
 
     Spacer(modifier = Modifier.height(14.dp))
