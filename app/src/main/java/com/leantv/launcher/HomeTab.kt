@@ -427,7 +427,7 @@ private fun WeekCard(
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        if (!calendarState.hasPermission) {
+        if (calendarState.events.isEmpty() && !calendarState.hasPermission) {
             Text(text = "Calendar locked. Allow access, then add your Google account on the TV.", style = LeanTvType.Body)
             Spacer(modifier = Modifier.height(8.dp))
             TvFocusable(onClick = onAllowCalendar, shape = RoundedCornerShape(999.dp)) {
@@ -438,7 +438,14 @@ private fun WeekCard(
                 Text(text = "Add Google account", style = LeanTvType.TileLabel, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
             }
         } else if (calendarState.events.isEmpty() && calendarState.loaded) {
-            Text(text = "No upcoming events in the next 7 days.", style = LeanTvType.Body)
+            Text(
+                text = if (!calendarState.hasCalendars) {
+                    "No calendars synced yet. Press Refresh to sync."
+                } else {
+                    "No upcoming events in the next 7 days."
+                },
+                style = LeanTvType.Body,
+            )
             Spacer(modifier = Modifier.height(8.dp))
             TvFocusable(onClick = onAddAccount, shape = RoundedCornerShape(999.dp)) {
                 Text(text = "Add Google account", style = LeanTvType.TileLabel, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
@@ -463,7 +470,13 @@ private fun WeekCard(
                         modifier = Modifier.width(86.dp),
                         maxLines = 1,
                     )
-                    Text(text = e.title, style = LeanTvType.Body, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = if (e.isHoliday) "${e.title} · Holiday" else e.title,
+                        style = LeanTvType.Body,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
