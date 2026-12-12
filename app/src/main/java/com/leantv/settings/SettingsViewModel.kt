@@ -83,10 +83,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         )
                     }
                 },
-                onFailure = {
+                onFailure = { error ->
                     _ui.value = _ui.value.copy(
                         isCheckingForUpdate = false,
-                        updateStatus = "Couldn't check for updates. Check the internet and try again.",
+                        updateStatus = "Couldn't check for updates (${error.message ?: "network error"}). Try again later.",
                     )
                 },
             )

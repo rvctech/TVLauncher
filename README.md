@@ -62,7 +62,7 @@ To publish an update:
 
    ```bash
    gh release create v1.1.0 --title "LeanTV 1.1.0" --notes "Release notes" \
-     app/build/outputs/apk/debug/app-debug.apk#LeanTV-1.1.0.apk
+     app/build/outputs/apk/debug/app-debug.apk#LeanTV.apk
    ```
 
    The repo must be **public** for unauthenticated in-app checks to see

@@ -9,7 +9,6 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -33,8 +32,16 @@ enum class InstallLaunch { INSTALLER, PERMISSION_SETTINGS }
 object UpdateRepository {
 
     private const val TAG = "UpdateCheck"
+
+    // NOTE: deliberately NOT api.github.com — unauthenticated API calls are
+    // limited to 60/hour per IP, which shared ISP/NAT addresses exhaust
+    // (403 "API rate limit exceeded"). The web endpoints below have no
+    // such quota: /releases/latest redirects to /releases/tag/vX.Y.Z, and
+    // /releases/latest/download/<asset> serves the asset directly.
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/rvctech/TVLauncher/releases/latest"
+        "https://github.com/rvctech/TVLauncher/releases/latest"
+    private const val LATEST_ASSET_URL =
+        "https://github.com/rvctech/TVLauncher/releases/latest/download/LeanTV.apk"
 
     /** Dotted-numeric version compare ("v1.2.0" > "1.1.9"). Pure — unit-tested. */
     fun isNewerVersion(remote: String, current: String): Boolean {
@@ -62,41 +69,32 @@ object UpdateRepository {
         var connection: HttpURLConnection? = null
         try {
             connection = URL(LATEST_RELEASE_URL).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = 10_000
             connection.readTimeout = 10_000
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.setRequestProperty("User-Agent", "LeanTV-Updater")
-            if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
+            val code = connection.responseCode
+            if (code == HttpURLConnection.HTTP_NOT_FOUND) {
                 return@withContext Result.success(null)
             }
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                return@withContext Result.failure(
-                    IOException("GitHub API HTTP ${connection.responseCode}"),
-                )
+            if (code !in 300..399) {
+                return@withContext Result.failure(IOException("HTTP $code"))
             }
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            val root = JSONObject(body)
-            val version = root.optString("tag_name", "")
-                .trim().removePrefix("v").removePrefix("V")
-            if (version.isBlank()) return@withContext Result.success(null)
-            val assets = root.optJSONArray("assets") ?: return@withContext Result.success(null)
-            var fallback: AvailableUpdate? = null
-            for (i in 0 until assets.length()) {
-                val asset = assets.optJSONObject(i) ?: continue
-                val name = asset.optString("name", "")
-                if (!name.lowercase().endsWith(".apk")) continue
-                val candidate = AvailableUpdate(
+            val location = connection.getHeaderField("Location")
+                ?: return@withContext Result.failure(IOException("No redirect from releases/latest"))
+            val tag = location.substringAfterLast("/tag/")
+                .substringBefore('?').substringBefore('/')
+            val version = tag.trim().removePrefix("v").removePrefix("V")
+            if (version.isBlank() || version == tag && tag.isBlank()) {
+                return@withContext Result.success(null)
+            }
+            Result.success(
+                AvailableUpdate(
                     versionName = version,
-                    downloadUrl = asset.optString("browser_download_url", ""),
-                    sizeBytes = asset.optLong("size", -1L),
-                )
-                if (candidate.downloadUrl.isBlank()) continue
-                if (name.lowercase().contains("release")) {
-                    return@withContext Result.success(candidate)
-                }
-                if (fallback == null) fallback = candidate
-            }
-            Result.success(fallback)
+                    downloadUrl = LATEST_ASSET_URL,
+                    sizeBytes = -1L, // unknown until download; progress uses content length
+                ),
+            )
         } catch (e: Exception) {
             Log.w(TAG, "Update check failed", e)
             Result.failure(e)
