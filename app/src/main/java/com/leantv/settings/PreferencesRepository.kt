@@ -53,10 +53,15 @@ enum class PrayerMethod(val apiId: Int, val label: String) {
     }
 }
 
-/** Asr shadow calculation: Standard (Shafi'i/Maliki/Hanbali) vs Hanafi. */
+/**
+ * Asr shadow calculation. Aladhan `school` values: 0 = Shafi'i/Maliki/
+ * Hanbali ("Standard", shadow = object length), 1 = Hanafi (shadow =
+ * object length + noon shadow, so Asr is later). Verified against the
+ * API docs and by solar-position calculation for Nairobi.
+ */
 enum class AsrCalculation(val school: Int, val label: String) {
-    SHAFI(1, "Shafi'i (Standard)"),
-    HANAFI(0, "Hanafi");
+    SHAFI(0, "Shafi'i (Standard)"),
+    HANAFI(1, "Hanafi");
 
     companion object {
         fun fromStored(value: String?): AsrCalculation =

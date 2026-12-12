@@ -45,6 +45,16 @@ class PrayerTimesTest {
     }
 
     @Test
+    fun `asr school values match Aladhan API mapping`() {
+        // Aladhan: school=0 Shafi'i (Standard), school=1 Hanafi.
+        // (Regression guard: these were once swapped, silently fetching
+        // Hanafi Asr times under the Shafi'i label.)
+        org.junit.Assert.assertEquals(0, com.leantv.settings.AsrCalculation.SHAFI.school)
+        org.junit.Assert.assertEquals(1, com.leantv.settings.AsrCalculation.HANAFI.school)
+        org.junit.Assert.assertEquals(3, com.leantv.settings.PrayerMethod.MWL.apiId)
+    }
+
+    @Test
     fun `hijri date formats and adjusts by days`() {
         val parts = HijriParts(year = 1448, month = 6, day = 12)
         val base = formatHijri(parts, 0)

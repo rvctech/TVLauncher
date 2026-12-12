@@ -46,7 +46,7 @@ internal fun formatHijri(parts: HijriParts, adjustmentDays: Int): String {
 
 /**
  * Prayer times from the Aladhan API (method 3 = Muslim World League,
- * school 1 = Shafi'i asr calculation, as used in Kenya), located via the
+ * school 0 = Shafi'i asr calculation, as used in Kenya), located via the
  * same IP-based location as the weather widget. Results are cached per
  * calendar date; a failed fetch returns an empty list.
  */
