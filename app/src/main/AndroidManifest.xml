@@ -17,6 +17,10 @@
     <!-- Optional agenda on the home screen. Granted at runtime; no account password is stored. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <!-- Lets Agenda Refresh discover the Google account to sync even when
+         the calendar provider has no rows yet. Requested at runtime. -->
+    <uses-permission android:name="android.permission.GET_ACCOUNTS" />
+
     <!-- Self-update: install a downloaded APK from GitHub Releases.
          The user must still grant "install via unknown apps" once. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

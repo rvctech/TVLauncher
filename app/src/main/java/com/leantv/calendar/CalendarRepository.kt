@@ -72,6 +72,18 @@ object CalendarRepository {
                     }
                 }
             }
+            if (accounts.isEmpty()) {
+                // Provider has no calendar rows yet (account never synced):
+                // fall back to AccountManager (needs GET_ACCOUNTS, granted
+                // alongside READ_CALENDAR from the Agenda Allow button).
+                try {
+                    android.accounts.AccountManager.get(context)
+                        .getAccountsByType("com.google")
+                        .forEach { accounts.add(it.name to it.type) }
+                } catch (e: Exception) {
+                    Log.w(TAG, "AccountManager fallback failed", e)
+                }
+            }
             val extras = android.os.Bundle().apply {
                 putBoolean(android.content.ContentResolver.SYNC_EXTRAS_MANUAL, true)
                 putBoolean(android.content.ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
@@ -97,7 +109,7 @@ object CalendarRepository {
      * regional-holidays calendar isn't subscribed. Provider duplicates
      * (same title on the same local date) win and suppress the fallback.
      */
-    suspend fun loadUpcoming(context: Context, days: Int = 7, limit: Int = 8): List<CalendarEvent> =
+    suspend fun loadUpcoming(context: Context, days: Int = 15, limit: Int = 8): List<CalendarEvent> =
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             // Start at today's local midnight, NOT now: all-day events

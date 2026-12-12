@@ -32,6 +32,9 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             loadIntoState(granted)
             delay(4_000)
             loadIntoState(granted)
+            // Second reload for slow first syncs (fresh account/TV).
+            delay(6_000)
+            loadIntoState(granted)
         }
     }
 

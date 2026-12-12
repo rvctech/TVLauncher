@@ -82,7 +82,7 @@ fun HomeTab(
         prayerViewModel.stopAdhan()
     }
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { calendarViewModel.refresh() }
     androidx.compose.runtime.LaunchedEffect(Unit) { calendarViewModel.refresh() }
     val tileRequesters = remember { mutableMapOf<String, FocusRequester>() }
@@ -222,7 +222,12 @@ fun HomeTab(
                     WeekCard(
                         calendarState = calendarState,
                         onAllowCalendar = {
-                            permissionLauncher.launch(android.Manifest.permission.READ_CALENDAR)
+                            permissionLauncher.launch(
+                                arrayOf(
+                                    android.Manifest.permission.READ_CALENDAR,
+                                    android.Manifest.permission.GET_ACCOUNTS,
+                                ),
+                            )
                         },
                         onAddAccount = { TvSettingsIntents.addAccount(context) },
                         onRefreshCalendar = { calendarViewModel.refresh() },
@@ -579,7 +584,7 @@ private fun WeekCard(
                 text = if (!calendarState.hasCalendars) {
                     "No calendars synced yet. Press Refresh to sync."
                 } else {
-                    "No upcoming events in the next 7 days."
+                    "No upcoming events in the next two weeks."
                 },
                 style = LeanTvType.Body,
             )
