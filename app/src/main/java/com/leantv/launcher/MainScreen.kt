@@ -243,7 +243,9 @@ private fun TopBar(
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.width(20.dp))
-        MainTab.entries.forEach { tab ->
+        // No Settings pill: Settings is opened from the Launcher settings
+        // tile in the Favourites row (keeps the top bar to the 3 main tabs).
+        MainTab.entries.filter { it != MainTab.SETTINGS }.forEach { tab ->
             val selected = tab == currentTab
             TvFocusable(
                 onClick = { onTabChange(tab) },

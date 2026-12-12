@@ -232,28 +232,6 @@ fun SettingsContent(
 
     Spacer(modifier = Modifier.height(14.dp))
 
-    SurfaceCard(title = "Wallpaper") {
-        Text(
-            text = "Built-in HD scenes (from hdqwalls.com) that show through the glass cards " +
-                "on the home screens. The wallpaper changes automatically every 10 minutes.",
-            style = LeanTvType.Body,
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
-        ) {
-            com.leantv.ui.theme.LeanTvWallpapers.All.forEach { (id, label) ->
-                ChoiceButton(
-                    text = (if (state.wallpaperId == id) "● " else "") + label,
-                    selected = state.wallpaperId == id,
-                ) { viewModel.setWallpaperId(id) }
-            }
-        }
-    }
-
-    Spacer(modifier = Modifier.height(14.dp))
-
     SurfaceCard(title = "Weather") {
         Text(
             text = "Location is detected automatically from your internet connection. " +
