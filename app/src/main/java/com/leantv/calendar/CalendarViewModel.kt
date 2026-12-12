@@ -13,6 +13,8 @@ data class CalendarUiState(
     val events: List<CalendarEvent> = emptyList(),
     val hasPermission: Boolean = false,
     val hasCalendars: Boolean = false,
+    /** True when the provider itself contributed events (personal/subscribed calendars synced). */
+    val hasPersonalEvents: Boolean = false,
     val loaded: Boolean = false,
 )
 
@@ -44,6 +46,7 @@ class CalendarViewModel(application: Application) : AndroidViewModel(application
             events = CalendarRepository.loadUpcoming(ctx),
             hasPermission = granted,
             hasCalendars = granted && CalendarRepository.hasCalendars(ctx),
+            hasPersonalEvents = granted && CalendarRepository.providerEventCount(ctx) > 0,
             loaded = true,
         )
     }

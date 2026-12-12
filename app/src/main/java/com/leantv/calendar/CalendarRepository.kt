@@ -109,6 +109,22 @@ object CalendarRepository {
      * regional-holidays calendar isn't subscribed. Provider duplicates
      * (same title on the same local date) win and suppress the fallback.
      */
+    /** [startOfToday, startOfToday+days) window — see loadUpcoming note. */
+    internal fun eventWindow(days: Int): Pair<Long, Long> {
+        val startOfToday = java.time.LocalDate.now()
+            .atStartOfDay(java.time.ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        return startOfToday to startOfToday + days * 24L * 60 * 60 * 1000
+    }
+
+    /** Number of provider (personal/subscribed) events in the window. */
+    suspend fun providerEventCount(context: Context, days: Int = 15): Int =
+        withContext(Dispatchers.IO) {
+            if (!hasPermission(context)) return@withContext 0
+            val (start, end) = eventWindow(days)
+            loadProviderEvents(context, start, end, System.currentTimeMillis()).size
+        }
+
     suspend fun loadUpcoming(context: Context, days: Int = 15, limit: Int = 8): List<CalendarEvent> =
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
@@ -116,10 +132,7 @@ object CalendarRepository {
             // (e.g. public holidays like Jamhuri Day) begin at 00:00, so
             // a [now, now+7d] window excludes today's holiday entirely.
             val today = java.time.LocalDate.now()
-            val startOfToday = today
-                .atStartOfDay(java.time.ZoneId.systemDefault())
-                .toInstant().toEpochMilli()
-            val end = startOfToday + days * 24L * 60 * 60 * 1000
+            val (startOfToday, end) = eventWindow(days)
 
             val providerEvents = if (hasPermission(context)) {
                 loadProviderEvents(context, startOfToday, end, now)

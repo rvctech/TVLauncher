@@ -621,6 +621,19 @@ private fun WeekCard(
                     )
                 }
             }
+            // Holidays come from the built-in API even when account sync is
+            // off/broken; if no provider events arrived, say so explicitly
+            // instead of looking like Refresh does nothing.
+            if (!calendarState.hasPersonalEvents &&
+                calendarState.events.any { it.isHoliday }
+            ) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Only public holidays shown — personal events aren't syncing yet. " +
+                        "Enable Calendar sync for your Google account in system Settings.",
+                    style = LeanTvType.Caption,
+                )
+            }
         }
     }
 }
