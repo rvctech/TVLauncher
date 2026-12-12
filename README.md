@@ -56,9 +56,19 @@ in place — no more copying APKs to the TV.
 
 To publish an update:
 
-1. Bump `versionName` in `app/build.gradle.kts` and push a tag such as
-   `v1.1.0` — the Release workflow (`.github/workflows/release.yml`) builds
-   and publishes the APK asset automatically. Or run the workflow manually.
+1. Bump `versionName`/`versionCode` in `app/build.gradle.kts`, build the APK
+   (`./gradlew assembleDebug` — must be signed with the **same key** as the
+   installed app), then publish it as a release asset:
+
+   ```bash
+   gh release create v1.1.0 --title "LeanTV 1.1.0" --notes "Release notes" \
+     app/build/outputs/apk/debug/app-debug.apk#LeanTV-1.1.0.apk
+   ```
+
+   The repo must be **public** for unauthenticated in-app checks to see
+   releases. Alternatively, run the Release workflow manually
+   (`.github/workflows/release.yml`, workflow_dispatch) with signing
+   secrets configured.
 2. Sign releases with a **stable** keystore (local `keystore.properties`, or
    the `KEYSTORE_*` GitHub secrets): Android only accepts updates signed
    with the same key as the installed app. Create one once and reuse it.

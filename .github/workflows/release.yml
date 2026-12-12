@@ -14,9 +14,9 @@ name: Release
 # the same across releases or Android rejects updates.
 
 on:
-  push:
-    tags:
-      - "v*"
+  # Manual dispatch only: publishing is done with `gh release create`
+  # (see README), so a tag push cannot race an unsigned CI asset into
+  # the same release. Use this workflow when signing secrets are set.
   workflow_dispatch:
 
 permissions:
