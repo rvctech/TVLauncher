@@ -79,6 +79,8 @@ fun AppTile(
     iconFocusRequester: FocusRequester? = null,
     onFocused: () -> Unit = {},
     banner: ImageBitmap? = null,
+    /** Show the corner favourite-star badge (hidden on Home's Favourites row, where it's redundant). */
+    showFavouriteBadge: Boolean = true,
 ) {
     var suppressNextClick by remember { mutableStateOf(false) }
     val tileColor = remember(app.packageName) { tileColorFor(app.packageName) }
@@ -142,7 +144,7 @@ fun AppTile(
 
             // Favourite badge is an indicator only — not focusable.
             // This halves D-pad stops: long-press the tile to pin/unpin.
-            if (isFavorite) {
+            if (showFavouriteBadge && isFavorite) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -159,7 +161,7 @@ fun AppTile(
                         modifier = Modifier.size(16.dp),
                     )
                 }
-            } else {
+            } else if (showFavouriteBadge) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)

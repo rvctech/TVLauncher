@@ -266,7 +266,6 @@ fun HomeTab(
         if (apps.isEmpty() && favoriteApps.isEmpty()) {
             Text(text = "No apps found.", style = LeanTvType.Body)
         } else {
-            var menuApp by remember { mutableStateOf<com.leantv.apps.InstalledApp?>(null) }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(favoriteApps, key = { it.packageName }) { app ->
                     AppTile(
@@ -274,8 +273,13 @@ fun HomeTab(
                         icon = rememberAppIcon(app.packageName),
                         banner = rememberAppBanner(app.packageName),
                         isFavorite = true,
-                        onLaunch = { menuApp = app },
-                        onToggleFavorite = { viewModel.toggleFavorite(app.packageName) },
+                        // Favourites launch directly on OK. Favourite
+                        // management (add/remove/app info) lives in the
+                        // Apps tab menu — holding OK here used to remove
+                        // the tile and pop that menu on the next app.
+                        onLaunch = { viewModel.launch(app) },
+                        onToggleFavorite = {},
+                        showFavouriteBadge = false,
                         iconFocusRequester = tileRequester(app.packageName),
                         onFocused = { lastFocusedPackage = app.packageName },
                     )
@@ -297,25 +301,6 @@ fun HomeTab(
                         onClick = { onTabChange(MainTab.SETTINGS) },
                     )
                 }
-            }
-            menuApp?.let { app ->
-                AppMenuDialog(
-                    app = app,
-                    isFavorite = true,
-                    onOpen = {
-                        menuApp = null
-                        viewModel.launch(app)
-                    },
-                    onToggleFavorite = {
-                        viewModel.toggleFavorite(app.packageName)
-                        menuApp = null
-                    },
-                    onOpenAppInfo = {
-                        menuApp = null
-                        TvSettingsIntents.appInfo(context, app.packageName)
-                    },
-                    onDismiss = { menuApp = null },
-                )
             }
             if (favoriteApps.isEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
