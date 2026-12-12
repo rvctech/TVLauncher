@@ -22,6 +22,7 @@ import com.leantv.optimiser.SurfaceCard
 import com.leantv.ui.components.InfoRow
 import com.leantv.ui.components.ScreenScaffold
 import com.leantv.ui.components.TvFocusable
+import com.leantv.ui.components.textFieldDirectionalExit
 import com.leantv.ui.components.trackFocus
 import com.leantv.ui.theme.LeanTvType
 
@@ -87,6 +88,7 @@ fun AppManagerScreen(
             cursorBrush = androidx.compose.ui.graphics.SolidColor(com.leantv.ui.theme.LeanTvColors.TextPrimary),
             modifier = Modifier
                 .trackFocus()
+                .textFieldDirectionalExit(androidx.compose.ui.platform.LocalFocusManager.current)
                 .fillMaxWidth()
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                 .background(com.leantv.ui.theme.LeanTvColors.Surface)

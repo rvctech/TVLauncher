@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
@@ -101,6 +102,29 @@ object FocusTracker {
 
 /** Counts this node's focus in [FocusTracker] (for non-TvFocusable fields). */
 fun Modifier.trackFocus(): Modifier = onFocusChanged { FocusTracker.changed(it.hasFocus) }
+
+/**
+ * Lets D-pad UP/DOWN leave a text field (to the element above/below).
+ * Without this, a focused single-line field consumes directional keys
+ * for cursor movement and the remote appears stuck in the search box.
+ * LEFT/RIGHT are left alone for text cursor movement. (While the soft
+ * keyboard is open it owns D-pad focus; BACK closes it, then this applies.)
+ */
+fun Modifier.textFieldDirectionalExit(
+    focusManager: androidx.compose.ui.focus.FocusManager,
+): Modifier = onPreviewKeyEvent { event ->
+    val native = event.nativeKeyEvent
+    if (native.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+    when (native.keyCode) {
+        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+            focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down); true
+        }
+        android.view.KeyEvent.KEYCODE_DPAD_UP -> {
+            focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up); true
+        }
+        else -> false
+    }
+}
 
 /**
  * Minimal focusable: flat background, 2dp white border on focus.

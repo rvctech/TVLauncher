@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.leantv.apps.InstalledApp
+import com.leantv.ui.components.textFieldDirectionalExit
 import com.leantv.ui.components.trackFocus
 import com.leantv.ui.theme.LeanTvType
 
@@ -109,6 +110,7 @@ fun AppsTab(
             cursorBrush = androidx.compose.ui.graphics.SolidColor(com.leantv.ui.theme.LeanTvColors.TextPrimary),
             modifier = Modifier
                 .trackFocus()
+                .textFieldDirectionalExit(androidx.compose.ui.platform.LocalFocusManager.current)
                 .fillMaxWidth()
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                 .background(com.leantv.ui.theme.LeanTvColors.Surface)
