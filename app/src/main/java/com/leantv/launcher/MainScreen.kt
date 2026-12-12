@@ -87,22 +87,27 @@ fun MainScreen(
         }
     }
 
-    // Focus watchdog: if no node holds focus for over a second (lost via
+    // Focus watchdog: if no node holds focus for over ~2 seconds (lost via
     // dialog dismissal, tile disposal, cold-start races), re-anchor to
     // the current tab pill so the D-pad never appears frozen. Dialog and
     // text-field focus counts via FocusTracker, so this won't fight them.
+    // Sustained-zero requirement + tab-pill-only target: transient zero
+    // counts during recomposition (e.g. while a check-for-updates result
+    // lays out) must not steal focus or scroll the page to the top.
     LaunchedEffect(currentTab) {
+        var zeroTicks = 0
         while (true) {
             kotlinx.coroutines.delay(1_000)
             if (com.leantv.ui.components.FocusTracker.focusedCount <= 0) {
-                try {
-                    tabRequesters[currentTab]?.requestFocus()
-                } catch (_: Exception) {
+                zeroTicks++
+                if (zeroTicks >= 2) {
+                    try {
+                        tabRequesters[currentTab]?.requestFocus()
+                    } catch (_: Exception) {
+                    }
                 }
-                try {
-                    contentRequester.requestFocus()
-                } catch (_: Exception) {
-                }
+            } else {
+                zeroTicks = 0
             }
         }
     }

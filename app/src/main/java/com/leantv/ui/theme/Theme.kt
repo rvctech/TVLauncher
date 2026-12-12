@@ -68,6 +68,9 @@ fun LeanTvTheme(
         labelMedium = baseTypography.labelMedium.copy(fontFamily = fontFamily),
         labelSmall = baseTypography.labelSmall.copy(fontFamily = fontFamily),
     )
+    // Drive LeanTvType styles with the selected family (they stamp it
+    // explicitly; inheritance through LocalTextStyle is unreliable here).
+    androidx.compose.runtime.SideEffect { LeanTvType.setFontFamily(fontFamily) }
     CompositionLocalProvider(
         LocalLeanTvAccent provides accent,
         LocalTextStyle provides TextStyle(fontFamily = fontFamily),

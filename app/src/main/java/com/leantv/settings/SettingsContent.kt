@@ -314,9 +314,13 @@ fun SettingsContent(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
-        state.updateStatus?.let { status ->
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = status, style = LeanTvType.Caption)
+        // The available-update block below already announces the version;
+        // hide the raw status line then to avoid repeating it.
+        if (state.updateAvailable == null) {
+            state.updateStatus?.let { status ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = status, style = LeanTvType.Caption)
+            }
         }
         state.updateAvailable?.let { update ->
             Spacer(modifier = Modifier.height(12.dp))
