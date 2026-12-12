@@ -207,6 +207,55 @@ fun SettingsContent(
 
     Spacer(modifier = Modifier.height(14.dp))
 
+    SurfaceCard(title = "App update") {
+        InfoRow("Current version", com.leantv.BuildConfig.VERSION_NAME)
+        Spacer(modifier = Modifier.height(12.dp))
+        TvFocusable(
+            onClick = { viewModel.checkForUpdates() },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = if (state.isCheckingForUpdate) "Checking…" else "Check for updates",
+                style = LeanTvType.TileLabel,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+        state.updateStatus?.let { status ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = status, style = LeanTvType.Caption)
+        }
+        state.updateAvailable?.let { update ->
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Version ${update.versionName} is available" +
+                    if (update.sizeBytes > 0) {
+                        " (${com.leantv.optimiser.formatBytes(update.sizeBytes)})"
+                    } else {
+                        ""
+                    } + ".",
+                style = LeanTvType.Body,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            TvFocusable(
+                onClick = { viewModel.downloadAndInstallUpdate() },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val percent = state.updateDownloadPercent
+                Text(
+                    text = when {
+                        percent == null -> "Download & install"
+                        percent >= 0 -> "Downloading… $percent%"
+                        else -> "Downloading…"
+                    },
+                    style = LeanTvType.TileLabel,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(14.dp))
+
     SurfaceCard(title = "About") {
         val versionName = remember(context) {
             runCatching {
@@ -217,8 +266,8 @@ fun SettingsContent(
         InfoRow("Preferences", "Stored locally on this TV")
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "No ads. No recommendations. No analytics. Weather is the only network request, " +
-                "made to Open-Meteo when needed.",
+            text = "No ads. No recommendations. No analytics. Network is used only for weather " +
+                "(Open-Meteo), public holidays (Nager.Date) and checking for app updates (GitHub).",
             style = LeanTvType.Caption,
         )
     }

@@ -48,10 +48,28 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Then open **Settings → Apps → Default apps → Home** on the TV and select LeanTV.
 Exact wording varies by manufacturer and firmware.
 
+## Updating the TV (in-app)
+
+Settings → **App update → Check for updates** compares the installed version
+against the latest GitHub Release of this repo and can download + install it
+in place — no more copying APKs to the TV.
+
+To publish an update:
+
+1. Bump `versionName` in `app/build.gradle.kts` and push a tag such as
+   `v1.1.0` — the Release workflow (`.github/workflows/release.yml`) builds
+   and publishes the APK asset automatically. Or run the workflow manually.
+2. Sign releases with a **stable** keystore (local `keystore.properties`, or
+   the `KEYSTORE_*` GitHub secrets): Android only accepts updates signed
+   with the same key as the installed app. Create one once and reuse it.
+3. On the TV, grant **Settings → Apps → LeanTV → Install via unknown apps**
+   once; after that, updates install in two presses.
+
 ## Notes
 
 - `QUERY_ALL_PACKAGES` is declared because this is a launcher; it is needed to
   discover all launchable apps.
 - Package categories are heuristics for explanation only, never a "safe to
   remove" verdict.
-- No ads, recommendations, analytics or network calls.
+- No ads, recommendations or analytics. Network is used only for weather
+  (Open-Meteo), public holidays (Nager.Date) and update checks (GitHub).

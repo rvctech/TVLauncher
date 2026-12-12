@@ -1,0 +1,95 @@
+name: Release
+
+# Push a tag like v1.1.0 (or run manually) to build a signed release APK
+# and publish it as a GitHub Release. The in-app updater
+# (Settings > App update) downloads the .apk asset from the latest release.
+#
+# Signing: add these repo secrets to sign with your release key
+#   KEYSTORE_BASE64   base64-encoded .jks/.keystore file
+#   KEYSTORE_PASSWORD store password
+#   KEY_ALIAS         key alias
+#   KEY_PASSWORD      key password
+# Without them the workflow still builds, but the APK is unsigned and
+# TVs will refuse to install it as an update. The signing key MUST stay
+# the same across releases or Android rejects updates.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          if [ -n "${GITHUB_REF_NAME#v}" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION"
+
+      - name: Apply version from tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          sed -i "s/versionName = \"[^\"]*\"/versionName = \"${{ steps.version.outputs.version }}\"/" app/build.gradle.kts
+          sed -i "s/versionCode = [0-9]*/versionCode = $((1000 + GITHUB_RUN_NUMBER))/" app/build.gradle.kts
+
+      - name: Configure signing (optional, from secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+            cat > keystore.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+            echo "Release signing configured."
+          else
+            echo "::warning::No KEYSTORE_BASE64 secret — building UNSIGNED release (cannot be installed as an update)."
+          fi
+
+      - name: Build release APK
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Rename APK
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-*.apk "dist/LeanTV-${{ steps.version.outputs.version }}.apk"
+          ls -lh dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.version.outputs.version) }}
+          name: LeanTV ${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          files: dist/LeanTV-*.apk

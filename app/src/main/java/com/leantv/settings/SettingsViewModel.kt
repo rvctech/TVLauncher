@@ -3,6 +3,10 @@ package com.leantv.settings
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.leantv.BuildConfig
+import com.leantv.update.AvailableUpdate
+import com.leantv.update.InstallLaunch
+import com.leantv.update.UpdateRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +18,11 @@ data class SettingsUiState(
     val temperatureUnit: String = "celsius",
     val themeId: String = "auto",
     val wallpaperId: String = "mountains",
+    val isCheckingForUpdate: Boolean = false,
+    val updateAvailable: AvailableUpdate? = null,
+    val updateStatus: String? = null,
+    /** Null when idle; 0..100 while downloading (-1 = size unknown). */
+    val updateDownloadPercent: Int? = null,
 )
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -26,13 +35,88 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun refresh() {
         viewModelScope.launch {
             val snapshot = preferences.current()
-            _ui.value = SettingsUiState(
+            _ui.value = _ui.value.copy(
                 hidden = snapshot.hiddenPackages,
                 timeFormat = snapshot.timeFormat.stored,
                 temperatureUnit = snapshot.temperatureUnit.stored,
                 themeId = preferences.themeId(),
                 wallpaperId = preferences.wallpaperId(),
             )
+        }
+    }
+
+    /** Checks GitHub Releases for a newer LeanTV version. */
+    fun checkForUpdates() {
+        if (_ui.value.isCheckingForUpdate || _ui.value.updateDownloadPercent != null) return
+        viewModelScope.launch {
+            _ui.value = _ui.value.copy(
+                isCheckingForUpdate = true,
+                updateStatus = "Checking for updates…",
+            )
+            UpdateRepository.fetchLatest().fold(
+                onSuccess = { latest ->
+                    _ui.value = when {
+                        latest == null -> _ui.value.copy(
+                            isCheckingForUpdate = false,
+                            updateAvailable = null,
+                            updateStatus = "No release published yet.",
+                        )
+                        UpdateRepository.isNewerVersion(
+                            latest.versionName, BuildConfig.VERSION_NAME,
+                        ) -> _ui.value.copy(
+                            isCheckingForUpdate = false,
+                            updateAvailable = latest,
+                            updateStatus = "Version ${latest.versionName} is available.",
+                        )
+                        else -> _ui.value.copy(
+                            isCheckingForUpdate = false,
+                            updateAvailable = null,
+                            updateStatus = "You're on the latest version (${BuildConfig.VERSION_NAME}).",
+                        )
+                    }
+                },
+                onFailure = {
+                    _ui.value = _ui.value.copy(
+                        isCheckingForUpdate = false,
+                        updateStatus = "Couldn't check for updates. Check the internet and try again.",
+                    )
+                },
+            )
+        }
+    }
+
+    /** Downloads the available update APK, then opens the system installer. */
+    fun downloadAndInstallUpdate() {
+        val update = _ui.value.updateAvailable ?: return
+        if (_ui.value.updateDownloadPercent != null) return
+        val context = getApplication<Application>()
+        viewModelScope.launch {
+            _ui.value = _ui.value.copy(
+                updateDownloadPercent = 0,
+                updateStatus = "Downloading…",
+            )
+            try {
+                val file = UpdateRepository.downloadApk(context, update) { percent ->
+                    _ui.value = _ui.value.copy(updateDownloadPercent = percent)
+                }
+                _ui.value = _ui.value.copy(updateDownloadPercent = null)
+                when (UpdateRepository.installApk(context, file)) {
+                    InstallLaunch.INSTALLER -> _ui.value = _ui.value.copy(
+                        updateAvailable = null,
+                        updateStatus = "Opening installer…",
+                    )
+                    InstallLaunch.PERMISSION_SETTINGS -> _ui.value = _ui.value.copy(
+                        updateStatus = "Allow “Install via unknown apps” for LeanTV, " +
+                            "then tap Download again.",
+                    )
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("UpdateCheck", "Update download failed", e)
+                _ui.value = _ui.value.copy(
+                    updateDownloadPercent = null,
+                    updateStatus = "Download failed. Check the internet and try again.",
+                )
+            }
         }
     }
 
