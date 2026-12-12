@@ -21,11 +21,12 @@ import com.leantv.ui.theme.LeanTvType
 fun CpuMonitorScreen(
     viewModel: OptimiserViewModel,
     onBack: () -> Unit,
+    onHome: (() -> Unit)? = null,
 ) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
 
-    ScreenScaffold(title = "CPU", subtitle = "Clock speed", onBack = onBack) {
+    ScreenScaffold(title = "CPU", subtitle = "Clock speed", onBack = onBack, onHome = onHome) {
         TvFocusable(onClick = { viewModel.refresh() }, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Refresh reading",
@@ -69,11 +70,12 @@ fun CpuMonitorScreen(
 fun MemoryMonitorScreen(
     viewModel: OptimiserViewModel,
     onBack: () -> Unit,
+    onHome: (() -> Unit)? = null,
 ) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
 
-    ScreenScaffold(title = "Memory", subtitle = "RAM monitor", onBack = onBack) {
+    ScreenScaffold(title = "Memory", subtitle = "RAM monitor", onBack = onBack, onHome = onHome) {
         TvFocusable(onClick = { viewModel.refresh() }, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Refresh reading",

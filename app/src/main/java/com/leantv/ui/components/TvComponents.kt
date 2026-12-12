@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -215,6 +216,7 @@ fun ScreenScaffold(
     subtitle: String? = null,
     onBack: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
+    onHome: (() -> Unit)? = null,
 ) {
     // Detail screens replace the main screen, so the previously focused node is
     // gone. Give the remote a real starting point or the D-pad appears dead.
@@ -253,6 +255,23 @@ fun ScreenScaffold(
                         .padding(12.dp)
                         .size(24.dp),
                 )
+            }
+            if (onHome != null) {
+                Spacer(modifier = Modifier.width(12.dp))
+                TvFocusable(
+                    onClick = onHome,
+                    shape = CircleShape,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Home,
+                        contentDescription = "Home",
+                        tint = LeanTvColors.TextPrimary,
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .size(24.dp),
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {

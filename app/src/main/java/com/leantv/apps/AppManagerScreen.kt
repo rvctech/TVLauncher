@@ -30,6 +30,7 @@ import com.leantv.ui.theme.LeanTvType
 fun AppManagerScreen(
     onBack: () -> Unit,
     onOpenDetails: (String) -> Unit,
+    onHome: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var inventory by remember { androidx.compose.runtime.mutableStateOf<List<InstalledApp>?>(null) }
@@ -54,6 +55,7 @@ fun AppManagerScreen(
         title = "App manager",
         subtitle = "Installed apps and packages",
         onBack = onBack,
+        onHome = onHome,
     ) {
         SurfaceCard(title = "Inventory") {
             val total = inventory?.size

@@ -32,6 +32,7 @@ fun PackageDetailsScreen(
     packageName: String,
     onBack: () -> Unit,
     onHiddenChanged: () -> Unit,
+    onHome: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val settingsViewModel: SettingsViewModel = viewModel()
@@ -68,6 +69,7 @@ fun PackageDetailsScreen(
         title = app?.label ?: packageName,
         subtitle = packageName,
         onBack = onBack,
+        onHome = onHome,
     ) {
         SurfaceCard(title = "Package") {
             InfoRow("Package ID", packageName)

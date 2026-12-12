@@ -19,11 +19,12 @@ import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
 
 @Composable
-fun AdbWorkflowGuide(onBack: () -> Unit) {
+fun AdbWorkflowGuide(onBack: () -> Unit, onHome: (() -> Unit)? = null) {
     ScreenScaffold(
         title = "ADB maintenance",
         subtitle = "Computer-assisted workflow",
         onBack = onBack,
+        onHome = onHome,
     ) {
         Text(
             text = "ADB runs on a computer, not inside LeanTV. Confirm the target device identity " +

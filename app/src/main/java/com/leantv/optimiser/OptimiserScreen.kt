@@ -61,6 +61,7 @@ fun OptimiserScreen(
     onBack: () -> Unit,
     onOpenAppManager: () -> Unit,
     onOpenAdbGuide: () -> Unit,
+    onHome: (() -> Unit)? = null,
 ) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
 
@@ -68,6 +69,7 @@ fun OptimiserScreen(
         title = "Optimiser",
         subtitle = "Read-only overview of this device",
         onBack = onBack,
+        onHome = onHome,
     ) {
         TvFocusable(onClick = { viewModel.refresh() }, modifier = Modifier.fillMaxWidth()) {
             Text(

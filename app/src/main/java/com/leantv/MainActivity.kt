@@ -1,5 +1,6 @@
 package com.leantv
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -21,6 +22,19 @@ import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 
 class MainActivity : ComponentActivity() {
+
+    /** Incremented on every HOME intent so navigation resets to Home tab. */
+    private var homeResetTick by mutableIntStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN &&
+            intent.hasCategory(Intent.CATEGORY_HOME)
+        ) {
+            homeResetTick++
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -49,7 +63,7 @@ class MainActivity : ComponentActivity() {
                 com.leantv.ui.theme.LeanTvFonts.familyFor(settingsState.fontId)
             }
             LeanTvTheme(accent = accent, fontFamily = fontFamily) {
-                LeanTvNavigation()
+                LeanTvNavigation(homeResetTick = homeResetTick)
             }
         }
 

@@ -73,7 +73,7 @@ private fun String.decodeScreen(): Screen? = when {
 }
 
 @Composable
-fun LeanTvNavigation() {
+fun LeanTvNavigation(homeResetTick: Int = 0) {
     val launcherViewModel: LauncherViewModel = viewModel()
     val optimiserViewModel: OptimiserViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
@@ -101,6 +101,11 @@ fun LeanTvNavigation() {
     fun openTab(tab: MainTab) {
         backStack.clear()
         backStack.add(Screen.Main(tab))
+    }
+
+    // Remote HOME button / HOME intent: always land on the Home tab.
+    LaunchedEffect(homeResetTick) {
+        if (homeResetTick > 0) openTab(MainTab.HOME)
     }
 
     fun navigate(screen: Screen) {
@@ -139,16 +144,19 @@ fun LeanTvNavigation() {
         Screen.Cpu -> CpuMonitorScreen(
             viewModel = optimiserViewModel,
             onBack = { goBack() },
+            onHome = { openTab(MainTab.HOME) },
         )
 
         Screen.Memory -> MemoryMonitorScreen(
             viewModel = optimiserViewModel,
             onBack = { goBack() },
+            onHome = { openTab(MainTab.HOME) },
         )
 
         Screen.AppManager -> AppManagerScreen(
             onBack = { goBack() },
             onOpenDetails = { packageName -> navigate(Screen.PackageDetails(packageName)) },
+            onHome = { openTab(MainTab.HOME) },
         )
 
         Screen.Optimiser -> OptimiserScreen(
@@ -156,13 +164,18 @@ fun LeanTvNavigation() {
             onBack = { goBack() },
             onOpenAppManager = { navigate(Screen.AppManager) },
             onOpenAdbGuide = { navigate(Screen.AdbGuide) },
+            onHome = { openTab(MainTab.HOME) },
         )
 
-        Screen.AdbGuide -> AdbWorkflowGuide(onBack = { goBack() })
+        Screen.AdbGuide -> AdbWorkflowGuide(
+            onBack = { goBack() },
+            onHome = { openTab(MainTab.HOME) },
+        )
 
         is Screen.PackageDetails -> PackageDetailsScreen(
             packageName = current.packageName,
             onBack = { goBack() },
+            onHome = { openTab(MainTab.HOME) },
             onHiddenChanged = {
                 launcherViewModel.refresh()
                 settingsViewModel.refresh()
