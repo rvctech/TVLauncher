@@ -28,6 +28,9 @@ import com.leantv.apps.InstalledApp
 import com.leantv.ui.components.trackFocus
 import com.leantv.ui.theme.LeanTvType
 
+/** "1 app" / "2 apps" header label. Pure — unit-testable. */
+internal fun appsCountLabel(count: Int): String = if (count == 1) "1 app" else "$count apps"
+
 @Composable
 fun AppsTab(
     viewModel: LauncherViewModel,
@@ -89,7 +92,7 @@ fun AppsTab(
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = if (query.isBlank()) "${apps.size} apps"
+                text = if (query.isBlank()) appsCountLabel(apps.size)
                 else "${visibleApps.size} of ${apps.size} apps",
                 style = LeanTvType.Caption,
                 maxLines = 1,

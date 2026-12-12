@@ -24,15 +24,6 @@ import com.leantv.ui.components.TvFocusable
 import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
 
-internal fun formatBytes(bytes: Long): String {
-    if (bytes <= 0) return "Unavailable"
-    val kb = bytes / 1024.0
-    if (kb < 1024) return "%.0f KB".format(kb)
-    val mb = kb / 1024.0
-    if (mb < 1024) return "%.0f MB".format(mb)
-    return "%.2f GB".format(mb / 1024.0)
-}
-
 @Composable
 internal fun SurfaceCard(
     title: String,

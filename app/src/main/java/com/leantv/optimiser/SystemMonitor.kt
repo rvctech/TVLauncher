@@ -12,6 +12,49 @@ import java.io.File
  */
 object SystemMonitor {
 
+    internal data class CpuSample(val total: Long, val idle: Long)
+
+    /**
+     * Best-effort usage % from /proc/stat. Kept for compatibility/tests;
+     * the UI no longer shows usage % because standard Android firmware
+     * denies apps read access to /proc/stat (see class doc). Returns null
+     * when the file is unreadable or deltas are invalid.
+     */
+    suspend fun cpuUsagePercent(): Float? =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val first = readSample() ?: return@withContext null
+                kotlinx.coroutines.delay(250)
+                val second = readSample() ?: return@withContext null
+                usageBetween(first, second)
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+    internal fun usageBetween(first: CpuSample, second: CpuSample): Float? {
+        val totalDelta = second.total - first.total
+        val idleDelta = second.idle - first.idle
+        if (totalDelta <= 0 || idleDelta < 0) return null
+        return (((totalDelta - idleDelta).toFloat() / totalDelta) * 100f).coerceIn(0f, 100f)
+    }
+
+    /** Parses the aggregate "cpu ..." line of /proc/stat. Pure — unit-testable. */
+    internal fun parseCpuSample(line: String?): CpuSample? {
+        if (line == null || !line.startsWith("cpu ")) return null
+        val values = line.split(Regex("\\s+"))
+            .drop(1)
+            .mapNotNull { it.toLongOrNull() }
+        if (values.size < 5) return null
+        // user, nice, system, idle, iowait, ...
+        return CpuSample(total = values.sum(), idle = values[3] + values[4])
+    }
+
+    private fun readSample(): CpuSample? {
+        val line = File("/proc/stat").bufferedReader().use { it.readLine() } ?: return null
+        return parseCpuSample(line)
+    }
+
     fun coreCount(): Int = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
 
     /** Highest current clock across cores, in kHz, or null if unreadable. */

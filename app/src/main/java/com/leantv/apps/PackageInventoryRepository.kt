@@ -68,21 +68,22 @@ class PackageInventoryRepository(private val context: Context) {
         false
     }
 
-    private fun categorize(packageName: String, isSystem: Boolean): PackageCategory = when {
-        packageName in ESSENTIAL_PACKAGES -> PackageCategory.ESSENTIAL
-        packageName == "android" ||
-            packageName.startsWith("com.android.") ||
-            packageName.startsWith("com.google.") ||
-            packageName.startsWith("android.") -> PackageCategory.GOOGLE
+    companion object {
+        internal fun categorize(packageName: String, isSystem: Boolean): PackageCategory = when {
+            packageName in ESSENTIAL_PACKAGES -> PackageCategory.ESSENTIAL
+            // Manufacturer prefixes must win over the generic Google/Android
+            // prefixes below (e.g. com.android.tv.* is manufacturer TV software).
+            isSystem && MANUFACTURER_PREFIXES.any { packageName.startsWith(it) } -> PackageCategory.MANUFACTURER
 
-        isSystem && MANUFACTURER_PREFIXES.any { packageName.startsWith(it) } -> PackageCategory.MANUFACTURER
+            isSystem && (packageName == "android" ||
+                packageName.startsWith("com.android.") ||
+                packageName.startsWith("com.google.") ||
+                packageName.startsWith("android.")) -> PackageCategory.GOOGLE
 
-        isSystem -> PackageCategory.UNKNOWN
+            isSystem -> PackageCategory.UNKNOWN
 
-        else -> PackageCategory.USER
-    }
-
-    private companion object {
+            else -> PackageCategory.USER
+        }
         val ESSENTIAL_PACKAGES = setOf(
             "android",
             "com.android.systemui",

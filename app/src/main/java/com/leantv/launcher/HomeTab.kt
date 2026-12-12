@@ -53,6 +53,13 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** Time-of-day greeting for the Home weather card. Pure — unit-testable. */
+internal fun greetingForHour(hour: Int): String = when (hour) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    else -> "Good evening"
+}
+
 @Composable
 fun HomeTab(
     viewModel: LauncherViewModel,
@@ -90,12 +97,7 @@ fun HomeTab(
             now = LocalDateTime.now()
         }
     }
-    val greeting = when (now.hour) {
-        in 5..11 -> "Good morning"
-        in 12..17 -> "Good afternoon"
-        in 18..22 -> "Good evening"
-        else -> "Good night"
-    }
+    val greeting = greetingForHour(now.hour)
     val timePattern = if (settingsState.timeFormat == "24h") "EEEE · HH:mm" else "EEEE · h:mm a"
     val dateText = DateTimeFormatter.ofPattern(timePattern, Locale.getDefault()).format(now)
     val temp = weatherState.temperatureC?.let {

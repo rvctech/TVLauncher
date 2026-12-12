@@ -25,10 +25,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun refresh() {
         viewModelScope.launch {
+            val snapshot = preferences.current()
             _ui.value = SettingsUiState(
-                hidden = preferences.hiddenPackages(),
-                timeFormat = preferences.timeFormat(),
-                temperatureUnit = preferences.temperatureUnit(),
+                hidden = snapshot.hiddenPackages,
+                timeFormat = snapshot.timeFormat.stored,
+                temperatureUnit = snapshot.temperatureUnit.stored,
                 themeId = preferences.themeId(),
                 wallpaperId = preferences.wallpaperId(),
             )
@@ -44,14 +45,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setTimeFormat(value: String) {
         viewModelScope.launch {
-            preferences.setTimeFormat(value)
+            preferences.setTimeFormat(TimeFormat.fromStored(value))
             refresh()
         }
     }
 
     fun setTemperatureUnit(value: String) {
         viewModelScope.launch {
-            preferences.setTemperatureUnit(value)
+            preferences.setTemperatureUnit(TemperatureUnit.fromStored(value))
             refresh()
         }
     }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import java.util.Locale
 
 data class DeviceInfo(
     val model: String,
@@ -35,8 +36,25 @@ data class StorageSnapshot(
     val usedFraction: Float get() = if (totalBytes > 0) usedBytes.toFloat() / totalBytes else 0f
 }
 
+/**
+ * Locale-stable byte formatting. Returns "Unavailable" for non-positive
+ * values so a failed snapshot can never render as a believable "0% used".
+ */
+internal fun formatBytes(bytes: Long): String {
+    if (bytes <= 0) return "Unavailable"
+    val kb = bytes / 1024.0
+    if (kb < 1024) return "%.0f KB".format(Locale.US, kb)
+    val mb = kb / 1024.0
+    if (mb < 1024) return "%.0f MB".format(Locale.US, mb)
+    val gb = mb / 1024.0
+    if (gb < 1024) return "%.2f GB".format(Locale.US, gb)
+    return "%.2f TB".format(Locale.US, gb / 1024.0)
+}
+
 /** On-demand snapshots only. Nothing here runs continuously in the background. */
-class DeviceInfoRepository(private val context: Context) {
+class DeviceInfoRepository(context: Context) {
+
+    private val appContext: Context = context.applicationContext
 
     fun deviceInfo(): DeviceInfo = DeviceInfo(
         model = Build.MODEL ?: "Unknown",
@@ -48,29 +66,30 @@ class DeviceInfoRepository(private val context: Context) {
         fingerprint = Build.FINGERPRINT ?: "Unknown",
     )
 
-    fun memory(): MemorySnapshot = try {
-        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    /** Returns null (renders as "Unavailable") instead of a fake zeroed snapshot. */
+    fun memory(): MemorySnapshot? = try {
+        val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val info = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(info)
-        MemorySnapshot(
+        if (info.totalMem <= 0) null else MemorySnapshot(
             totalBytes = info.totalMem,
             availableBytes = info.availMem,
             thresholdBytes = info.threshold,
             lowMemory = info.lowMemory,
         )
     } catch (e: Exception) {
-        MemorySnapshot(0, 0, 0, false)
+        null
     }
 
-    fun storage(): StorageSnapshot = try {
+    fun storage(): StorageSnapshot? = try {
         val directory = Environment.getDataDirectory()
         val stat = StatFs(directory.path)
-        StorageSnapshot(
+        if (stat.totalBytes <= 0) null else StorageSnapshot(
             totalBytes = stat.totalBytes,
             availableBytes = stat.availableBytes,
             path = directory.path,
         )
     } catch (e: Exception) {
-        StorageSnapshot(0, 0, "Unavailable")
+        null
     }
 }

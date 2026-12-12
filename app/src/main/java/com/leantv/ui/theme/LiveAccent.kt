@@ -2,7 +2,6 @@ package com.leantv.ui.theme
 
 import android.app.WallpaperManager
 import android.content.Context
-import android.os.Build
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
@@ -29,7 +28,7 @@ object LiveAccent {
     }
 
     private fun wallpaperColor(context: Context): Color? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) return null
+        // WallpaperManager.getWallpaperColors needs API 27; minSdk is 28.
         return try {
             val colors = WallpaperManager.getInstance(context)
                 .getWallpaperColors(WallpaperManager.FLAG_SYSTEM)

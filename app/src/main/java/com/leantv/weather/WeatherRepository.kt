@@ -39,7 +39,7 @@ data class DailyPoint(
  * internet (ipwho.is). No API key, no GPS permission, no manual coordinates.
  * Called only when Home opens, then cached for 15 minutes by the ViewModel.
  */
-class WeatherRepository(private val context: Context) {
+class WeatherRepository(context: Context? = null) {
 
     suspend fun resolveLocation(): Triple<Double, Double, String?> = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
@@ -158,7 +158,7 @@ class WeatherRepository(private val context: Context) {
         return out
     }
 
-    private fun describe(code: Int): String = when (code) {
+    internal fun describe(code: Int): String = when (code) {
         0 -> "Clear sky"
         1 -> "Mainly clear"
         2 -> "Partly cloudy"
