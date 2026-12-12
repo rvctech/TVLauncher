@@ -188,6 +188,24 @@ fun SettingsContent(
             text = "Method and Asr apply to the prayer times; adjustment shifts the displayed Hijri date by days.",
             style = LeanTvType.Caption,
         )
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = "Font",
+            style = LeanTvType.TileLabel,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            com.leantv.ui.theme.LeanTvFonts.All.forEach { option ->
+                ChoiceButton(
+                    text = (if (state.fontId == option.id) "● " else "") + option.label,
+                    selected = state.fontId == option.id,
+                ) { viewModel.setFontId(option.id) }
+            }
+        }
     }
 
     Spacer(modifier = Modifier.height(14.dp))

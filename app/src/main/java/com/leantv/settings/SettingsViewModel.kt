@@ -22,6 +22,7 @@ data class SettingsUiState(
     val prayerMethod: PrayerMethod = PrayerMethod.MWL,
     val asrCalculation: AsrCalculation = AsrCalculation.SHAFI,
     val hijriAdjustment: Int = 0,
+    val fontId: String = "system",
     val isCheckingForUpdate: Boolean = false,
     val updateAvailable: AvailableUpdate? = null,
     val updateStatus: String? = null,
@@ -49,6 +50,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 prayerMethod = preferences.prayerMethod(),
                 asrCalculation = preferences.asrCalculation(),
                 hijriAdjustment = preferences.hijriAdjustmentDays(),
+                fontId = preferences.fontId(),
             )
         }
     }
@@ -187,6 +189,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setHijriAdjustmentDays(value: Int) {
         viewModelScope.launch {
             preferences.setHijriAdjustmentDays(value)
+            refresh()
+        }
+    }
+
+    fun setFontId(value: String) {
+        viewModelScope.launch {
+            preferences.setFontId(value)
             refresh()
         }
     }

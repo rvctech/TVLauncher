@@ -94,6 +94,7 @@ class PreferencesRepository(context: Context) {
     private val prayerMethodKey = stringPreferencesKey("prayer_method")
     private val asrMethodKey = stringPreferencesKey("prayer_asr_method")
     private val hijriAdjustmentKey = intPreferencesKey("hijri_adjustment_days")
+    private val fontKey = stringPreferencesKey("font_id")
 
     /** Single source of truth: collectors always see current values after a write. */
     val preferencesFlow: Flow<LeanPreferences> = appContext.leantvDataStore.data.map { prefs ->
@@ -128,6 +129,9 @@ class PreferencesRepository(context: Context) {
 
     suspend fun hijriAdjustmentDays(): Int =
         (appContext.leantvDataStore.data.first()[hijriAdjustmentKey] ?: 0).coerceIn(-3, 3)
+
+    suspend fun fontId(): String =
+        appContext.leantvDataStore.data.first()[fontKey] ?: "system"
 
     suspend fun toggleHidden(packageName: String) {
         appContext.leantvDataStore.edit { prefs ->
@@ -173,5 +177,9 @@ class PreferencesRepository(context: Context) {
 
     suspend fun setHijriAdjustmentDays(value: Int) {
         appContext.leantvDataStore.edit { it[hijriAdjustmentKey] = value.coerceIn(-3, 3) }
+    }
+
+    suspend fun setFontId(value: String) {
+        appContext.leantvDataStore.edit { it[fontKey] = value }
     }
 }

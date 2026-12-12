@@ -45,7 +45,10 @@ class MainActivity : ComponentActivity() {
                 LeanTvThemes.colorFor(settingsState.themeId)
                     ?: LiveAccent.resolve(activity, hour)
             }
-            LeanTvTheme(accent = accent) {
+            val fontFamily = remember(settingsState.fontId) {
+                com.leantv.ui.theme.LeanTvFonts.familyFor(settingsState.fontId)
+            }
+            LeanTvTheme(accent = accent, fontFamily = fontFamily) {
                 LeanTvNavigation()
             }
         }
