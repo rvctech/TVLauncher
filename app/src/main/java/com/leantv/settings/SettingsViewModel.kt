@@ -18,6 +18,7 @@ data class SettingsUiState(
     val temperatureUnit: String = "celsius",
     val themeId: String = "auto",
     val wallpaperId: String = "mountains",
+    val showPrayerTimes: Boolean = true,
     val isCheckingForUpdate: Boolean = false,
     val updateAvailable: AvailableUpdate? = null,
     val updateStatus: String? = null,
@@ -41,6 +42,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 temperatureUnit = snapshot.temperatureUnit.stored,
                 themeId = preferences.themeId(),
                 wallpaperId = preferences.wallpaperId(),
+                showPrayerTimes = preferences.showPrayerTimes(),
             )
         }
     }
@@ -151,6 +153,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setWallpaperId(value: String) {
         viewModelScope.launch {
             preferences.setWallpaperId(value)
+            refresh()
+        }
+    }
+
+    fun setShowPrayerTimes(value: Boolean) {
+        viewModelScope.launch {
+            preferences.setShowPrayerTimes(value)
             refresh()
         }
     }

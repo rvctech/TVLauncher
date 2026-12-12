@@ -3,6 +3,7 @@ package com.leantv.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -54,6 +55,7 @@ class PreferencesRepository(context: Context) {
     private val temperatureUnitKey = stringPreferencesKey("temperature_unit")
     private val themeKey = stringPreferencesKey("theme_id")
     private val wallpaperKey = stringPreferencesKey("wallpaper_id")
+    private val prayerTimesKey = booleanPreferencesKey("show_prayer_times")
 
     /** Single source of truth: collectors always see current values after a write. */
     val preferencesFlow: Flow<LeanPreferences> = appContext.leantvDataStore.data.map { prefs ->
@@ -76,6 +78,9 @@ class PreferencesRepository(context: Context) {
 
     suspend fun wallpaperId(): String =
         appContext.leantvDataStore.data.first()[wallpaperKey] ?: "mountains"
+
+    suspend fun showPrayerTimes(): Boolean =
+        appContext.leantvDataStore.data.first()[prayerTimesKey] ?: true
 
     suspend fun toggleHidden(packageName: String) {
         appContext.leantvDataStore.edit { prefs ->
@@ -105,5 +110,9 @@ class PreferencesRepository(context: Context) {
 
     suspend fun setWallpaperId(value: String) {
         appContext.leantvDataStore.edit { it[wallpaperKey] = value }
+    }
+
+    suspend fun setShowPrayerTimes(value: Boolean) {
+        appContext.leantvDataStore.edit { it[prayerTimesKey] = value }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,6 +77,10 @@ fun HomeTab(
     val calendarState by calendarViewModel.ui.collectAsStateWithLifecycle()
     val prayerViewModel: com.leantv.calendar.PrayerViewModel = viewModel()
     val prayerState by prayerViewModel.ui.collectAsStateWithLifecycle()
+    // Back stops a playing adhan instead of leaving Home.
+    androidx.activity.compose.BackHandler(enabled = prayerState.isAdhanPlaying) {
+        prayerViewModel.stopAdhan()
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { calendarViewModel.refresh() }
@@ -172,11 +177,19 @@ fun HomeTab(
         }
 
         // Glass top: weather (left) + agenda (right).
+        // Left: weather. Right column: Agenda on top, prayer times below
+        // it. Weather card stretches to the right column's measured height.
+        var rightColumnHeight by remember { mutableStateOf(340.dp) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            com.leantv.ui.components.GlassCard(modifier = Modifier.weight(1.4f)) {
+            com.leantv.ui.components.GlassCard(
+                // Stretch to the right column, but never below the weather
+                // card's natural content height (clips temp/graph otherwise).
+                modifier = Modifier.weight(1.4f).height(maxOf(rightColumnHeight, 320.dp)),
+            ) {
                 WeatherCard(
                     greeting = greeting,
                     dateText = dateText,
@@ -192,25 +205,35 @@ fun HomeTab(
                     windKmh = weatherState.windKmh,
                 )
             }
-            com.leantv.ui.components.GlassCard(modifier = Modifier.weight(1f)) {
-                WeekCard(
-                    calendarState = calendarState,
-                    onAllowCalendar = {
-                        permissionLauncher.launch(android.Manifest.permission.READ_CALENDAR)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .onGloballyPositioned { coords ->
+                        rightColumnHeight = with(density) { coords.size.height.toDp() }
                     },
-                    onAddAccount = { TvSettingsIntents.addAccount(context) },
-                    onRefreshCalendar = { calendarViewModel.refresh() },
-                )
+            ) {
+                com.leantv.ui.components.GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    WeekCard(
+                        calendarState = calendarState,
+                        onAllowCalendar = {
+                            permissionLauncher.launch(android.Manifest.permission.READ_CALENDAR)
+                        },
+                        onAddAccount = { TvSettingsIntents.addAccount(context) },
+                        onRefreshCalendar = { calendarViewModel.refresh() },
+                    )
+                }
+                if (settingsState.showPrayerTimes) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    com.leantv.ui.components.GlassCard(modifier = Modifier.fillMaxWidth()) {
+                        PrayerCard(
+                            state = prayerState,
+                            is24Hour = settingsState.timeFormat == "24h",
+                            onRefresh = { prayerViewModel.refresh() },
+                            onStopAdhan = { prayerViewModel.stopAdhan() },
+                        )
+                    }
+                }
             }
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-
-        com.leantv.ui.components.GlassCard(modifier = Modifier.fillMaxWidth()) {
-            PrayerCard(
-                state = prayerState,
-                is24Hour = settingsState.timeFormat == "24h",
-                onRefresh = { prayerViewModel.refresh() },
-            )
         }
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -427,6 +450,7 @@ private fun PrayerCard(
     state: com.leantv.calendar.PrayerUiState,
     is24Hour: Boolean,
     onRefresh: () -> Unit,
+    onStopAdhan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = com.leantv.ui.theme.LocalLeanTvAccent.current
@@ -434,17 +458,37 @@ private fun PrayerCard(
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = "Prayer times", style = LeanTvType.CardTitle, modifier = Modifier.weight(1f), maxLines = 1)
-            state.nextLabel?.let { label ->
-                Text(
-                    text = label,
-                    style = LeanTvType.Caption.copy(color = accent),
-                    maxLines = 1,
-                )
-                Spacer(modifier = Modifier.width(10.dp))
+            if (state.isAdhanPlaying) {
+                TvFocusable(
+                    onClick = onStopAdhan,
+                    shape = RoundedCornerShape(999.dp),
+                    containerColor = accent.copy(alpha = 0.25f),
+                    focusedContainerColor = accent.copy(alpha = 0.4f),
+                ) {
+                    Text(
+                        text = "Stop adhan",
+                        style = LeanTvType.Caption,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            } else {
+                TvFocusable(onClick = onRefresh, shape = RoundedCornerShape(999.dp)) {
+                    Text(text = "Refresh", style = LeanTvType.Caption, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                }
             }
-            TvFocusable(onClick = onRefresh, shape = RoundedCornerShape(999.dp)) {
-                Text(text = "Refresh", style = LeanTvType.Caption, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-            }
+        }
+        val subtitle = when {
+            state.isAdhanPlaying -> "Adhan: ${state.playingPrayer ?: ""}"
+            state.nextLabel != null -> state.nextLabel
+            else -> null
+        }
+        if (subtitle != null) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = LeanTvType.Caption.copy(color = accent),
+                maxLines = 1,
+            )
         }
         Spacer(modifier = Modifier.height(8.dp))
         if (state.times.isEmpty()) {
@@ -457,34 +501,42 @@ private fun PrayerCard(
                 style = LeanTvType.Body,
             )
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                state.times.forEachIndexed { index, prayer ->
-                    val isNext = index == state.nextIndex
-                    val isPast = state.nextIndex >= 0 && index < state.nextIndex
-                    val nameColor = when {
-                        isNext -> accent
-                        isPast -> LeanTvColors.TextSecondary.copy(alpha = 0.55f)
-                        else -> LeanTvColors.TextPrimary
+            // Narrow right-hand column: two prayer cells per row.
+            state.times.chunked(2).forEachIndexed { rowIndex, pair ->
+                if (rowIndex > 0) Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    pair.forEach { prayer ->
+                        val index = state.times.indexOf(prayer)
+                        val isNext = index == state.nextIndex
+                        val isPast = state.nextIndex >= 0 && index < state.nextIndex
+                        val nameColor = when {
+                            isNext -> accent
+                            isPast -> LeanTvColors.TextSecondary.copy(alpha = 0.55f)
+                            else -> LeanTvColors.TextPrimary
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(text = prayer.name, style = LeanTvType.Caption, color = nameColor, maxLines = 1)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = format.format(prayer.time),
+                                style = LeanTvType.TileLabel,
+                                color = if (isPast) {
+                                    LeanTvColors.TextSecondary.copy(alpha = 0.55f)
+                                } else {
+                                    LeanTvColors.TextPrimary
+                                },
+                                maxLines = 1,
+                            )
+                        }
                     }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(text = prayer.name, style = LeanTvType.Caption, color = nameColor, maxLines = 1)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = format.format(prayer.time),
-                            style = LeanTvType.TileLabel,
-                            color = if (isPast) {
-                                LeanTvColors.TextSecondary.copy(alpha = 0.55f)
-                            } else {
-                                LeanTvColors.TextPrimary
-                            },
-                            maxLines = 1,
-                        )
+                    if (pair.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

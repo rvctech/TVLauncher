@@ -116,9 +116,9 @@ object AdhanPlayer {
     @Volatile
     private var player: MediaPlayer? = null
 
-    fun play(context: Context, prayerName: String) {
+    fun play(context: Context, prayerName: String, onFinished: (() -> Unit)? = null) {
         try {
-            player?.release()
+            stop()
             val mp = MediaPlayer()
             player = mp
             val afd = context.resources.openRawResourceFd(R.raw.adhan)
@@ -135,11 +135,13 @@ object AdhanPlayer {
                 Log.i(TAG, "Adhan finished for $prayerName")
                 it.release()
                 if (player === it) player = null
+                onFinished?.invoke()
             }
             mp.setOnErrorListener { mp2, what, extra ->
                 Log.w(TAG, "Adhan playback error what=$what extra=$extra")
                 mp2.release()
                 if (player === mp2) player = null
+                onFinished?.invoke()
                 true
             }
             mp.prepareAsync()
@@ -147,6 +149,18 @@ object AdhanPlayer {
             Log.w(TAG, "Could not play adhan for $prayerName", e)
             player?.release()
             player = null
+            onFinished?.invoke()
         }
+    }
+
+    /** Stops playback immediately (user pressed Stop/Back, or feature disabled). */
+    fun stop() {
+        val mp = player ?: return
+        player = null
+        try {
+            if (mp.isPlaying) mp.stop()
+        } catch (_: Exception) {
+        }
+        mp.release()
     }
 }

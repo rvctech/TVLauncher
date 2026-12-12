@@ -19,6 +19,8 @@ data class PrayerUiState(
     val nextLabel: String? = null,
     val isLoading: Boolean = false,
     val loaded: Boolean = false,
+    val isAdhanPlaying: Boolean = false,
+    val playingPrayer: String? = null,
 )
 
 /**
@@ -27,6 +29,8 @@ data class PrayerUiState(
  * LeanTV is in the foreground — the normal state for a TV home screen).
  */
 class PrayerViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val preferences = com.leantv.settings.PreferencesRepository(application)
 
     private val _ui = MutableStateFlow(PrayerUiState())
     val ui: StateFlow<PrayerUiState> = _ui.asStateFlow()
@@ -47,8 +51,19 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { tick(forceFetch = true) }
     }
 
+    /** Stops any currently playing adhan (Stop button / Back key). */
+    fun stopAdhan() {
+        AdhanPlayer.stop()
+        _ui.value = _ui.value.copy(isAdhanPlaying = false, playingPrayer = null)
+    }
+
     private suspend fun tick(forceFetch: Boolean) {
         val context = getApplication<Application>()
+        if (!preferences.showPrayerTimes()) {
+            if (_ui.value.isAdhanPlaying) stopAdhan()
+            _ui.value = PrayerUiState(loaded = true)
+            return
+        }
         val today = LocalDate.now()
         if (forceFetch || fetchedForDate != today || _ui.value.times.isEmpty()) {
             _ui.value = _ui.value.copy(isLoading = _ui.value.times.isEmpty())
@@ -87,6 +102,8 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
             nextLabel = nextLabel,
             isLoading = false,
             loaded = true,
+            isAdhanPlaying = _ui.value.isAdhanPlaying,
+            playingPrayer = _ui.value.playingPrayer,
         )
         maybePlayAdhan(context, times, now)
     }
@@ -103,7 +120,16 @@ class PrayerViewModel(application: Application) : AndroidViewModel(application) 
             if (now.isAfter(prayerDateTime) && now.isBefore(prayerDateTime.plusMinutes(1))) {
                 val key = "$today:${prayer.name}"
                 if (playedAdhanFor.add(key)) {
-                    AdhanPlayer.play(context, prayer.name)
+                    _ui.value = _ui.value.copy(
+                        isAdhanPlaying = true,
+                        playingPrayer = prayer.name,
+                    )
+                    AdhanPlayer.play(context, prayer.name) {
+                        _ui.value = _ui.value.copy(
+                            isAdhanPlaying = false,
+                            playingPrayer = null,
+                        )
+                    }
                 }
             }
         }

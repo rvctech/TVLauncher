@@ -112,6 +112,23 @@ fun SettingsContent(
             text = "Applies to the clock and weather chip on the home screen.",
             style = LeanTvType.Caption,
         )
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Prayer times",
+                style = LeanTvType.TileLabel,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            ChoiceButton("On", state.showPrayerTimes) { viewModel.setShowPrayerTimes(true) }
+            ChoiceButton("Off", !state.showPrayerTimes) { viewModel.setShowPrayerTimes(false) }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Shows prayer times under the Agenda on Home, with the adhan at prayer time.",
+            style = LeanTvType.Caption,
+        )
     }
 
     Spacer(modifier = Modifier.height(14.dp))
