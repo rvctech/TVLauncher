@@ -215,8 +215,8 @@ fun ScreenScaffold(
     title: String,
     subtitle: String? = null,
     onBack: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
     onHome: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     // Detail screens replace the main screen, so the previously focused node is
     // gone. Give the remote a real starting point or the D-pad appears dead.
