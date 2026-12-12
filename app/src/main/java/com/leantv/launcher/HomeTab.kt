@@ -159,6 +159,12 @@ fun HomeTab(
         ).map { it.copy(alpha = 0.34f) }
     }
 
+    // Always land at the top of Home: entry focus used to sit on the
+    // below-fold "Add apps" button, auto-scrolling the page so the
+    // Agenda/weather tops were clipped until the user pressed UP.
+    val scrollState = rememberScrollState()
+    LaunchedEffect(Unit) { scrollState.scrollTo(0) }
+
     androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize()) {
         androidx.compose.foundation.layout.Box(
             modifier = Modifier
@@ -168,7 +174,7 @@ fun HomeTab(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(20.dp),
         ) {
         if (!remember { isLeanTvDefault(context) }) {
@@ -220,6 +226,7 @@ fun HomeTab(
                         },
                         onAddAccount = { TvSettingsIntents.addAccount(context) },
                         onRefreshCalendar = { calendarViewModel.refresh() },
+                        entryFocusRequester = entryFocusRequester,
                     )
                 }
                 if (settingsState.showPrayerTimes) {
@@ -243,12 +250,7 @@ fun HomeTab(
             TvFocusable(
                 onClick = { onTabChange(MainTab.APPS) },
                 shape = RoundedCornerShape(999.dp),
-                modifier = Modifier
-                    .focusRequester(addAppsRequester)
-                    .then(
-                        if (entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester)
-                        else Modifier
-                    ),
+                modifier = Modifier.focusRequester(addAppsRequester),
             ) {
                 Text(
                     text = "Add apps →",
@@ -560,11 +562,19 @@ private fun WeekCard(
     onAddAccount: () -> Unit,
     onRefreshCalendar: () -> Unit,
     modifier: Modifier = Modifier,
+    entryFocusRequester: FocusRequester? = null,
 ) {
     Column(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = "Agenda", style = LeanTvType.CardTitle, modifier = Modifier.weight(1f), maxLines = 1)
-            TvFocusable(onClick = onRefreshCalendar, shape = RoundedCornerShape(999.dp)) {
+            TvFocusable(
+                onClick = onRefreshCalendar,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.then(
+                    if (entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester)
+                    else Modifier,
+                ),
+            ) {
                 Text(text = "Refresh", style = LeanTvType.Caption, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
             }
         }
