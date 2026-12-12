@@ -18,6 +18,8 @@ class PreferencesRepository(private val context: Context) {
     private val favoritesKey = stringSetPreferencesKey("favorite_packages")
     private val timeFormatKey = stringPreferencesKey("time_format")
     private val temperatureUnitKey = stringPreferencesKey("temperature_unit")
+    private val themeKey = stringPreferencesKey("theme_id")
+    private val wallpaperKey = stringPreferencesKey("wallpaper_id")
 
     suspend fun hiddenPackages(): Set<String> =
         context.leantvDataStore.data.first()[hiddenKey] ?: emptySet()
@@ -30,6 +32,12 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun temperatureUnit(): String =
         context.leantvDataStore.data.first()[temperatureUnitKey] ?: "celsius"
+
+    suspend fun themeId(): String =
+        context.leantvDataStore.data.first()[themeKey] ?: "auto"
+
+    suspend fun wallpaperId(): String =
+        context.leantvDataStore.data.first()[wallpaperKey] ?: "mountains"
 
     suspend fun toggleHidden(packageName: String) {
         context.leantvDataStore.edit { prefs ->
@@ -51,5 +59,13 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setTemperatureUnit(value: String) {
         context.leantvDataStore.edit { it[temperatureUnitKey] = value }
+    }
+
+    suspend fun setThemeId(value: String) {
+        context.leantvDataStore.edit { it[themeKey] = value }
+    }
+
+    suspend fun setWallpaperId(value: String) {
+        context.leantvDataStore.edit { it[wallpaperKey] = value }
     }
 }

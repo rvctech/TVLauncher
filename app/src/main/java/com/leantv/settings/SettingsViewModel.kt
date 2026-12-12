@@ -12,6 +12,8 @@ data class SettingsUiState(
     val hidden: Set<String> = emptySet(),
     val timeFormat: String = "12h",
     val temperatureUnit: String = "celsius",
+    val themeId: String = "auto",
+    val wallpaperId: String = "mountains",
 )
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
@@ -27,6 +29,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 hidden = preferences.hiddenPackages(),
                 timeFormat = preferences.timeFormat(),
                 temperatureUnit = preferences.temperatureUnit(),
+                themeId = preferences.themeId(),
+                wallpaperId = preferences.wallpaperId(),
             )
         }
     }
@@ -48,6 +52,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setTemperatureUnit(value: String) {
         viewModelScope.launch {
             preferences.setTemperatureUnit(value)
+            refresh()
+        }
+    }
+
+    fun setThemeId(value: String) {
+        viewModelScope.launch {
+            preferences.setThemeId(value)
+            refresh()
+        }
+    }
+
+    fun setWallpaperId(value: String) {
+        viewModelScope.launch {
+            preferences.setWallpaperId(value)
             refresh()
         }
     }

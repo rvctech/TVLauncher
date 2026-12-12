@@ -14,7 +14,8 @@ data class OptimiserUiState(
     val device: DeviceInfo? = null,
     val memory: MemorySnapshot? = null,
     val storage: StorageSnapshot? = null,
-    val cpuPercent: Float? = null,
+    val cpuFrequencyKhz: Long? = null,
+    val cpuCores: Int = 0,
     val isRefreshing: Boolean = false,
 )
 
@@ -27,12 +28,13 @@ class OptimiserViewModel(application: Application) : AndroidViewModel(applicatio
     fun refresh() {
         viewModelScope.launch {
             _ui.value = _ui.value.copy(isRefreshing = true)
-            val cpu = withContext(Dispatchers.Default) { SystemMonitor.cpuUsagePercent() }
+            val freqKhz = withContext(Dispatchers.Default) { SystemMonitor.cpuFrequencyKhz() }
             _ui.value = OptimiserUiState(
                 device = repository.deviceInfo(),
                 memory = repository.memory(),
                 storage = repository.storage(),
-                cpuPercent = cpu,
+                cpuFrequencyKhz = freqKhz,
+                cpuCores = SystemMonitor.coreCount(),
             )
         }
     }

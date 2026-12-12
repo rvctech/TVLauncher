@@ -14,6 +14,11 @@ data class WeatherUiState(
     val message: String? = null,
     val isLoading: Boolean = false,
     val lastFetchedAt: Long = 0L,
+    val hourly: List<HourlyPoint> = emptyList(),
+    val daily: List<DailyPoint> = emptyList(),
+    val city: String? = null,
+    val humidityPercent: Int? = null,
+    val windKmh: Float? = null,
 )
 
 class WeatherViewModel(application: Application) : AndroidViewModel(application) {
@@ -29,18 +34,23 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             if (!force && now - _ui.value.lastFetchedAt < CACHE_MS && _ui.value.temperatureC != null) return@launch
 
             _ui.value = _ui.value.copy(isLoading = true)
-            val location = repository.resolveLocation()
-            if (location == null) {
+            val (lat, lon, city) = repository.resolveLocation()
+            if (lat.isNaN() || lon.isNaN()) {
                 _ui.value = WeatherUiState(message = "Weather needs internet")
                 return@launch
             }
 
-            val weather = repository.current(location.first, location.second)
+            val weather = repository.current(lat, lon)
             _ui.value = if (weather != null) {
                 WeatherUiState(
                     temperatureC = weather.temperatureC,
                     description = weather.description,
                     lastFetchedAt = System.currentTimeMillis(),
+                    hourly = weather.hourly,
+                    daily = weather.daily,
+                    city = city,
+                    humidityPercent = weather.humidityPercent,
+                    windKmh = weather.windKmh,
                 )
             } else {
                 WeatherUiState(message = "Weather unavailable")

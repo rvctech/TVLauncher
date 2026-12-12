@@ -46,6 +46,8 @@ fun HeroBanner(
     temperatureLabel: String?,
     description: String?,
     onRefresh: () -> Unit,
+    isLoading: Boolean = false,
+    lastFetchedAt: Long = 0L,
 ) {
     val tagline = buildAnnotatedString {
         append("Everything you need. ")
@@ -57,7 +59,7 @@ fun HeroBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(152.dp)
+            .height(124.dp)
             .clip(RoundedCornerShape(26.dp))
             .border(
                 width = 1.dp,
@@ -92,7 +94,7 @@ fun HeroBanner(
                 .background(accent.copy(alpha = 0.07f)),
         )
 
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -107,24 +109,24 @@ fun HeroBanner(
                     maxLines = 1,
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = greeting,
-                style = LeanTvType.Greeting.copy(fontSize = 28.sp),
+                style = LeanTvType.Greeting.copy(fontSize = 24.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = dateText,
                 style = LeanTvType.Date.copy(fontSize = 13.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = tagline,
-                style = LeanTvType.Hero.copy(fontSize = 21.sp),
+                style = LeanTvType.Hero.copy(fontSize = 19.sp),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -151,7 +153,7 @@ fun HeroBanner(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = temperatureLabel,
+                            text = if (isLoading) "Updating…" else temperatureLabel,
                             style = LeanTvType.TileLabel,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -160,6 +162,14 @@ fun HeroBanner(
                             Text(
                                 text = description,
                                 style = LeanTvType.Caption,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (lastFetchedAt > 0L && !isLoading) {
+                            Text(
+                                text = weatherAge(lastFetchedAt),
+                                style = LeanTvType.Caption.copy(fontSize = 10.sp),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -178,4 +188,13 @@ private fun weatherIcon(description: String?): ImageVector = when {
     description.contains("Snow", true) -> Icons.Filled.AcUnit
     description.contains("Thunder", true) -> Icons.Filled.Bolt
     else -> Icons.Filled.Cloud
+}
+
+private fun weatherAge(lastFetchedAt: Long): String {
+    val mins = ((System.currentTimeMillis() - lastFetchedAt) / 60_000L).coerceAtLeast(0L)
+    return when {
+        mins < 1 -> "just now"
+        mins < 60 -> "$mins min ago"
+        else -> "${mins / 60}h ${mins % 60}m ago"
+    }
 }

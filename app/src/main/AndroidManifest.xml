@@ -7,6 +7,9 @@
     <!-- Optional weather widget on the home screen. Location comes from IP, no GPS permission. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Optional agenda on the home screen. Granted at runtime; no account password is stored. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+
     <!-- TV hardware: touch is optional, leanback UI is supported. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
@@ -25,6 +28,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:banner="@mipmap/ic_launcher"
             android:clearTaskOnLaunch="true"
             android:exported="true"
             android:launchMode="singleTask"
@@ -34,6 +38,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
 
             <!-- Allows LeanTV to be selected as the default Home app. -->

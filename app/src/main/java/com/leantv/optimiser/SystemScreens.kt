@@ -23,8 +23,9 @@ fun CpuMonitorScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
 
-    ScreenScaffold(title = "CPU", subtitle = "Usage monitor", onBack = onBack) {
+    ScreenScaffold(title = "CPU", subtitle = "Clock speed", onBack = onBack) {
         TvFocusable(onClick = { viewModel.refresh() }, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Refresh reading",
@@ -34,23 +35,23 @@ fun CpuMonitorScreen(
         }
         Spacer(modifier = Modifier.height(20.dp))
 
-        SurfaceCard(title = "Current usage") {
-            val percent = state.cpuPercent
-            if (percent == null) {
-                Text(text = "Unavailable", style = LeanTvType.Metric)
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "This device did not expose /proc/stat. No estimate is shown instead of a misleading number.",
-                    style = LeanTvType.Body,
-                )
+        SurfaceCard(title = "Clock & cores") {
+            val freqKhz = state.cpuFrequencyKhz
+            if (freqKhz == null && state.cpuCores == 0) {
+                Text(text = "Unavailable", style = LeanTvType.Body)
             } else {
-                Text(text = "%.0f%%".format(percent), style = LeanTvType.Metric)
-                Spacer(modifier = Modifier.height(12.dp))
-                MeterBar(percent / 100f, LeanTvColors.Accent)
-                Spacer(modifier = Modifier.height(12.dp))
+                if (state.cpuCores > 0) {
+                    InfoRow("Cores", state.cpuCores.toString())
+                }
+                InfoRow(
+                    "Current clock",
+                    freqKhz?.let { formatCpuClock(it) } ?: "Unavailable",
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Sampled from /proc/stat over 250 ms at the last refresh.",
-                    style = LeanTvType.Body,
+                    text = "Highest current frequency across cores (sysfs cpufreq). " +
+                        "A high clock does not mean the CPU is busy.",
+                    style = LeanTvType.Caption,
                 )
             }
         }
@@ -70,6 +71,7 @@ fun MemoryMonitorScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refresh() }
 
     ScreenScaffold(title = "Memory", subtitle = "RAM monitor", onBack = onBack) {
         TvFocusable(onClick = { viewModel.refresh() }, modifier = Modifier.fillMaxWidth()) {
@@ -91,7 +93,7 @@ fun MemoryMonitorScreen(
                     style = LeanTvType.Metric,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                MeterBar(memory.usedFraction, LeanTvColors.Accent)
+                MeterBar(memory.usedFraction)
                 Spacer(modifier = Modifier.height(16.dp))
                 InfoRow("Total", formatBytes(memory.totalBytes))
                 InfoRow("Used", formatBytes(memory.usedBytes))

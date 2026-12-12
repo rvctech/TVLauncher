@@ -3,6 +3,7 @@ package com.leantv.system
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 
@@ -48,6 +49,27 @@ object TvSettingsIntents {
     fun settings(context: Context) = launch(
         context,
         listOf(Intent(Settings.ACTION_SETTINGS)),
+    )
+
+    /** Android's own per-app page (permissions, storage, uninstall, ...). */
+    fun appInfo(context: Context, packageName: String) = launch(
+        context,
+        listOf(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            },
+        ),
+    )
+
+    fun addAccount(context: Context) = launch(
+        context,
+        listOf(
+            Intent(Settings.ACTION_ADD_ACCOUNT).apply {
+                putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+            },
+            Intent(Settings.ACTION_SYNC_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS),
+        ),
     )
 
     private fun launch(context: Context, candidates: List<Intent>) {

@@ -111,7 +111,7 @@ fun OptimiserScreen(
                     style = LeanTvType.CardTitle,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                MeterBar(memory.usedFraction, LeanTvColors.Accent)
+                MeterBar(memory.usedFraction)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(text = formatBytes(memory.availableBytes) + " free", style = LeanTvType.Caption)
             }
@@ -139,11 +139,14 @@ fun OptimiserScreen(
 
         SurfaceCard(title = "CPU") {
             Text(
-                text = state.cpuPercent?.let { "%.0f%%".format(it) } ?: "Unavailable",
+                text = state.cpuFrequencyKhz?.let { formatCpuClock(it) } ?: "Unavailable",
                 style = LeanTvType.CardTitle,
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(text = "Estimate from /proc/stat, sampled for 250 ms on refresh.", style = LeanTvType.Caption)
+            Text(
+                text = "Current clock speed (sysfs cpufreq), sampled on refresh.",
+                style = LeanTvType.Caption,
+            )
         }
 
         Spacer(modifier = Modifier.height(14.dp))

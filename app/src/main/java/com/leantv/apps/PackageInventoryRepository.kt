@@ -32,9 +32,32 @@ class PackageInventoryRepository(private val context: Context) {
         }.sortedBy { it.label.lowercase(Locale.getDefault()) }
     }
 
+    fun getPackage(packageName: String): InstalledApp? = try {
+        val pm = context.packageManager
+        val info = pm.getPackageInfo(packageName, 0)
+        val appInfo = info.applicationInfo
+        val isSystem = appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        val label = try {
+            appInfo?.loadLabel(pm)?.toString()
+        } catch (_: Exception) {
+            null
+        }?.takeIf { it.isNotBlank() } ?: packageName
+        InstalledApp(
+            packageName = packageName,
+            label = label,
+            isSystem = isSystem,
+            versionName = info.versionName,
+            category = categorize(packageName, isSystem),
+        )
+    } catch (_: Exception) {
+        null
+    }
+
     fun isLaunchable(packageName: String): Boolean =
         try {
-            context.packageManager.getLaunchIntentForPackage(packageName) != null
+            // getLaunchIntentForPackage only guarantees LAUNCHER; TV-only
+            // apps declare LEANBACK_LAUNCHER instead.
+            AppRepository(context).launchIntentFor(packageName) != null
         } catch (e: Exception) {
             false
         }

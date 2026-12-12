@@ -14,7 +14,7 @@ object LeanTvType {
     val Section = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = LeanTvColors.TextPrimary)
     val TileLabel = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = LeanTvColors.TextPrimary)
     val CardTitle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = LeanTvColors.TextPrimary)
-    val Caption = TextStyle(fontSize = 12.sp, color = LeanTvColors.TextSecondary)
+    val Caption = TextStyle(fontSize = 13.sp, color = LeanTvColors.TextSecondary)
     val Metric = TextStyle(fontSize = 48.sp, fontWeight = FontWeight.Bold, color = LeanTvColors.TextPrimary)
     val Title = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, color = LeanTvColors.TextPrimary)
 }

@@ -8,8 +8,9 @@ A lightweight Kotlin + Jetpack Compose launcher for Android TV / Google TV.
   Wi-Fi and Settings shortcuts, installed-app row, and a 2×2 System overview.
 - **App grid** built from `PackageManager` with real app icons, D-pad focus and
   one-press launch. Favourites are pinned to the front; hidden apps are excluded.
-- **CPU / Memory monitors** with on-demand readings and honest "Unavailable"
-  states. No background service and no continuous polling.
+- **CPU clock / Memory monitors** with on-demand readings (Android blocks
+  system-wide CPU usage % for regular apps, so only clock speed is shown).
+  No background service and no continuous polling.
 - **App manager** with an informational package inventory, categories, package
   details, Android App Info links and hide/show support.
 - **Optimiser dashboard** with device info, memory, storage, CPU and links to

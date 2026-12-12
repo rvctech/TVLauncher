@@ -1,15 +1,8 @@
 package com.leantv.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,140 +35,126 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leantv.ui.theme.LeanTvColors
 import com.leantv.ui.theme.LeanTvType
 import com.leantv.ui.theme.LocalLeanTvAccent
 
-/** Soft gradient lighting that drifts slowly. Only two boxes are animated. */
+/**
+ * Built-in wallpaper (see Wallpapers.kt) + readability scrim. No
+ * animation — keeps low-end TVs fast. The scrim is light enough that
+ * the photo stays visible behind the glass cards.
+ */
 @Composable
-fun AmbientBackground(content: @Composable BoxScope.() -> Unit) {
+fun AmbientBackground(
+    wallpaperId: String = com.leantv.ui.theme.LeanTvWallpapers.Mountains,
+    content: @Composable BoxScope.() -> Unit,
+) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LeanTvColors.Background),
+            .background(androidx.compose.ui.graphics.Color.Transparent),
     ) {
-        AmbientGlows()
+        com.leantv.ui.theme.WallpaperScene(id = wallpaperId, modifier = Modifier.fillMaxSize())
+        // Readability scrim over the wallpaper.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.5f),
+                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.34f),
+                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f),
+                        ),
+                    ),
+                ),
+        )
         content()
     }
 }
 
-@Composable
-private fun BoxScope.AmbientGlows() {
-    val accent = LocalLeanTvAccent.current
-    val transition = rememberInfiniteTransition(label = "ambient")
-    val shift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(26_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ambientShift",
-    )
-    val pulse by transition.animateFloat(
-        initialValue = 0.75f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(12_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "ambientPulse",
-    )
+/**
+ * Counts currently-focused focusable nodes (TvFocusable + tracked text
+ * fields). MainScreen's watchdog uses this to detect "no focus anywhere"
+ * (D-pad dead / looks frozen) and re-anchor focus to the tab pill.
+ */
+object FocusTracker {
+    var focusedCount by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
 
-    Box(
-        modifier = Modifier
-            .align(Alignment.TopStart)
-            .offset(x = (-130 + shift * 60).dp, y = (-150 + shift * 40).dp)
-            .size(560.dp)
-            .background(
-                Brush.radialGradient(listOf(accent.copy(alpha = 0.16f * pulse), Color.Transparent)),
-            ),
-    )
-    Box(
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .offset(x = (130 - shift * 70).dp, y = (150 - shift * 50).dp)
-            .size(600.dp)
-            .background(
-                Brush.radialGradient(listOf(accent.copy(alpha = 0.10f * pulse), Color.Transparent)),
-            ),
-    )
+    fun changed(hasFocus: Boolean) {
+        focusedCount = (focusedCount + if (hasFocus) 1 else -1).coerceAtLeast(0)
+    }
 }
 
+/** Counts this node's focus in [FocusTracker] (for non-TvFocusable fields). */
+fun Modifier.trackFocus(): Modifier = onFocusChanged { FocusTracker.changed(it.hasFocus) }
+
 /**
- * Remote-friendly clickable surface: glass background, gradient border,
- * accent glow and a subtle scale on focus. No ripple, no heavy motion.
+ * Minimal focusable: flat background, 2dp white border on focus.
+ * No shadow, no scale, no gradient — fast on low-end TVs.
  */
 @Composable
 fun TvFocusable(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = RoundedCornerShape(12.dp),
     focusColor: Color? = null,
     containerColor: Color = LeanTvColors.Surface,
     focusedContainerColor: Color = LeanTvColors.SurfaceRaised,
     contentAlignment: Alignment = Alignment.Center,
     onFocus: ((Boolean) -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val accent = focusColor ?: LocalLeanTvAccent.current
-    val scale by animateFloatAsState(
-        targetValue = if (focused) 1.04f else 1f,
-        label = "focusScale",
-    )
+    // Focus ring follows the selected theme accent (was hard-coded white,
+    // which made theme changes invisible outside the Settings screen).
+    val accent = LocalLeanTvAccent.current
+    // A focused node disposed without a loss event (tile removed, dialog
+    // closed) must still decrement the tracker, or the watchdog counts
+    // leak upward and never fires.
+    val currentFocused by androidx.compose.runtime.rememberUpdatedState(focused)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            if (currentFocused) FocusTracker.changed(false)
+        }
+    }
 
     Box(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            // Focus observers must be applied BEFORE the focus target. clickable()
-            // creates the focus target internally, so putting onFocusChanged after
-            // it means the observer is never notified and the ring never appears.
             .onFocusChanged {
                 focused = it.isFocused
+                FocusTracker.changed(it.isFocused)
                 onFocus?.invoke(it.isFocused)
             }
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
+                onLongClick = onLongClick,
             )
-            .shadow(
-                elevation = if (focused) 22.dp else 0.dp,
-                shape = shape,
-                ambientColor = accent,
-                spotColor = accent,
-            )
-            // White focus ring: the accent itself is invisible on the blue-tinted TV UI.
             .border(
-                width = if (focused) 3.dp else 1.dp,
-                brush = SolidColor(if (focused) Color.White else LeanTvColors.Border),
+                width = if (focused) 2.dp else 1.dp,
+                brush = SolidColor(
+                    if (focused) (focusColor ?: accent) else LeanTvColors.Border,
+                ),
                 shape = shape,
             )
             .background(
-                brush = Brush.verticalGradient(
-                    listOf(
-                        withContainerAlpha(
-                            color = if (focused) focusedContainerColor else containerColor,
-                            alpha = if (focused) 0.95f else 0.78f,
-                        ),
-                        LeanTvColors.Background.copy(alpha = 0.6f),
-                    ),
-                ),
+                color = if (focused) focusedContainerColor else containerColor,
                 shape = shape,
             ),
         contentAlignment = contentAlignment,
@@ -244,7 +222,7 @@ fun ScreenScaffold(
                     .focusRequester(backFocusRequester),
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                     contentDescription = "Back",
                     tint = LeanTvColors.TextPrimary,
                     modifier = Modifier
@@ -284,14 +262,21 @@ fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-fun MeterBar(progress: Float, color: Color? = null) {
-    val barColor = color ?: LocalLeanTvAccent.current
+fun MeterBar(progress: Float, color: Color? = null, contentDescription: String? = null) {    val barColor = color ?: LocalLeanTvAccent.current
+    val pct = (progress.coerceIn(0f, 1f) * 100).toInt()
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(8.dp)
             .clip(RoundedCornerShape(4.dp))
-            .background(LeanTvColors.SurfaceRaised),
+            .background(LeanTvColors.SurfaceRaised)
+            .semantics {
+                this.contentDescription = contentDescription ?: "$pct percent"
+                this.progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(
+                    current = progress.coerceIn(0f, 1f),
+                    range = 0f..1f,
+                )
+            },
     ) {
         Box(
             modifier = Modifier
@@ -303,4 +288,44 @@ fun MeterBar(progress: Float, color: Color? = null) {
                 ),
         )
     }
+}
+
+/**
+ * Glassmorphism card: gradient translucent fill + diagonal edge highlight.
+ * No backdrop blur (expensive on low-end TVs, and Compose cannot blur
+ * behind card content cheaply) — translucency over the wallpaper reads
+ * as glass on a 10-foot screen; the brighter top-left border simulates
+ * the light-catching edge of real glass.
+ */
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    androidx.compose.foundation.layout.Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(
+                1.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.38f),
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f),
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.2f),
+                    ),
+                ),
+                RoundedCornerShape(18.dp),
+            )
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.13f),
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.05f),
+                    ),
+                ),
+                RoundedCornerShape(18.dp),
+            )
+            .padding(16.dp),
+        content = content,
+    )
 }

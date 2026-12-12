@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -38,12 +39,30 @@ fun PackageDetailsScreen(
     val hidden = settingsState.hidden
 
     val repository = remember(context) { PackageInventoryRepository(context) }
-    val app = remember(packageName, context) {
-        repository.getInstalledPackages().find { it.packageName == packageName }
+    // PackageManager lookups off the main thread; screen renders with
+    // "unknown" values until they land instead of blocking first frame.
+    var app by remember(packageName) {
+        androidx.compose.runtime.mutableStateOf<InstalledApp?>(null)
+    }
+    var launchable by remember(packageName) { androidx.compose.runtime.mutableStateOf(false) }
+    var enabled by remember(packageName) { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(packageName) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val loadedApp = repository.getPackage(packageName)
+            val loadedLaunchable = repository.isLaunchable(packageName)
+            val loadedEnabled = repository.isEnabled(packageName)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                app = loadedApp
+                launchable = loadedLaunchable
+                enabled = loadedEnabled
+            }
+        }
     }
     val isHidden = packageName in hidden
-    val launchable = remember(packageName, context) { repository.isLaunchable(packageName) }
-    val enabled = remember(packageName, context) { repository.isEnabled(packageName) }
+    val launcherViewModel: com.leantv.launcher.LauncherViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel()
+    val favorites by launcherViewModel.favorites.collectAsStateWithLifecycle()
+    val isFavorite = packageName in favorites
 
     ScreenScaffold(
         title = app?.label ?: packageName,
@@ -105,6 +124,18 @@ fun PackageDetailsScreen(
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
             )
         }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        TvFocusable(
+            onClick = { launcherViewModel.toggleFavorite(packageName) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = if (isFavorite) "Unpin from Favourites" else "Pin to Favourites",
+                style = LeanTvType.TileLabel,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            )
+        }
 
         Spacer(modifier = Modifier.height(18.dp))
         Text(
@@ -117,16 +148,10 @@ fun PackageDetailsScreen(
 }
 
 private fun launchApp(context: Context, packageName: String) {
-    try {
-        val intent = context.packageManager.getLaunchIntentForPackage(packageName)
-        if (intent == null) {
-            Toast.makeText(context, "App has no launchable activity", Toast.LENGTH_SHORT).show()
-            return
-        }
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (e: Exception) {
-        Log.w("LeanTV", "Cannot launch $packageName", e)
-        Toast.makeText(context, "Couldn't open this app", Toast.LENGTH_SHORT).show()
+    // Falls back to the LEANBACK_LAUNCHER entry point for TV-only apps,
+    // which getLaunchIntentForPackage alone can miss.
+    if (!AppRepository(context).launchPackage(packageName)) {
+        Toast.makeText(context, "App has no launchable activity", Toast.LENGTH_SHORT).show()
     }
 }
 
